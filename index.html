@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF6F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0C13" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Diario">
+<meta name="description" content="Il tuo diario: svuotatesta, ricordi e 5 minuti al giorno.">
+<link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+<link rel="icon" href="icone/icona.svg" type="image/svg+xml">
+<title>Diario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..700,0..100;1,9..144,400..700,0..100&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="tabgrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--g1)"/><stop offset=".4" style="stop-color:var(--g2)"/>
+      <stop offset=".75" style="stop-color:var(--g3)"/><stop offset="1" style="stop-color:var(--g4)"/>
+    </linearGradient>
+  </defs>
+</svg>
+<div class="atmosfera" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="app">
+  <nav class="tabbar" id="tabbar" aria-label="Sezioni"></nav>
+  <main id="view" class="view"></main>
+</div>
+<div id="sheet-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="analisi.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
