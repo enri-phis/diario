@@ -390,3 +390,29 @@ svg.corpo [data-z].on { fill: #FF8FAB; stroke: #FFD1DD; }
 .pp-riga { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .pp-riga p { margin: 0; font-weight: 600; line-height: 1.35; }
 .pp-riga .btn { flex: none; }
+/* Griglia dell'umore (editor) */
+.sentire { margin-top: 4px; }
+.ed-label small { font-weight: 500; color: var(--muted); font-size: 12px; margin-left: 4px; }
+.sentire-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sq { min-height: 72px; border-radius: 18px; border: 2px solid transparent; padding: 10px 12px; text-align: left; display: grid; align-content: space-between; gap: 4px; cursor: pointer; color: #1C1722;
+  background: color-mix(in srgb, var(--sc) 30%, var(--surface-solid)); }
+.sq span { font-size: 11.5px; font-weight: 700; opacity: .75; }
+.sq b { font-size: 16px; }
+.sq.on { border-color: var(--sc); background: color-mix(in srgb, var(--sc) 55%, var(--surface-solid)); }
+html[data-theme="dark"] .sq, html[data-stile="aurora"] .sq { color: #FFFFFF; background: color-mix(in srgb, var(--sc) 30%, #15121D); }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .sq { color: #FFFFFF; background: color-mix(in srgb, var(--sc) 30%, #15121D); } }
+.sentire-parole { margin-top: 10px; }
+.sentire-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--sc) 28%, transparent); border: 1px solid color-mix(in srgb, var(--sc) 60%, transparent); }
+.sentire-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sc); }
+/* Persone e attività */
+.chicosa { margin-top: 6px; }
+.per-input { margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+.per-input input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 15px; }
+.chip-input { border-radius: 99px; border: 1.5px solid var(--accent); background: var(--surface-solid); padding: 6px 12px; font-size: 13px; width: 130px; outline: none; color: var(--text); }
+.tag-voce { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tag-voce > span:not(.sentire-pill) { font-size: 12.5px; padding: 3px 10px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-weight: 600; }
+/* Spunto che cambia */
+.ed-spunto { display: flex; align-items: center; gap: 8px; padding: 10px 6px 10px 14px; border-radius: 16px; background: var(--grad-soft); margin: 4px 0 -2px; }
+.ed-spunto p { margin: 0; flex: 1; font-weight: 600; font-size: 14.5px; line-height: 1.35; }
+.ed-spunto .icon-btn { font-size: 18px; flex: none; }
+.st-giu .tag-voce > span:not(.sentire-pill) { background: rgba(255, 255, 255, .14); color: #FFFFFF; }

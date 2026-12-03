@@ -441,7 +441,7 @@ function htmlPost(e) {
       <div class="post-meta"><b>${esc(cap(fmtData(e.date)))}</b><small>${meta || (m ? m.l : '')}</small></div>
       <button class="icon-btn flat fav ${e.fav ? 'on' : ''}" data-az="fav" aria-label="Preferito">${ICON.cuore}</button></header>
     ${foto.length ? htmlCarosello(foto, 'full') : ''}
-    <div class="post-body">${e.title ? `<h3 class="post-title">${esc(e.title)}</h3>` : ''}${(e.text || '').length > 160 ? `<p class="post-frase">${esc(fraseVoce(e).frase)}</p>` : ''}${e.text ? `<p class="post-text clamp">${esc(e.text)}</p>` : ''}${htmlMomenti(e)}${htmlChipsEmo(e.emotions || [])}</div>
+    <div class="post-body">${e.title ? `<h3 class="post-title">${esc(e.title)}</h3>` : ''}${(e.text || '').length > 160 ? `<p class="post-frase">${esc(fraseVoce(e).frase)}</p>` : ''}${e.text ? `<p class="post-text clamp">${esc(e.text)}</p>` : ''}${htmlMomenti(e)}${htmlChipsEmo(e.emotions || [])}${typeof htmlTagVoce === 'function' ? htmlTagVoce(e) : ''}</div>
   </article>`;
 }
 function htmlTile(e) {
@@ -766,6 +766,7 @@ function viewVoce(el, id) {
       ${e.text ? `<p class="testo">${esc(e.text)}</p>` : ''}
       ${htmlMomenti(e)}
       ${scelte.length ? `<div style="margin-top:16px">${htmlChipsEmo(scelte)}</div>` : ''}
+      ${typeof htmlTagVoce === 'function' ? htmlTagVoce(e) : ''}
       ${rilevate.length ? `<div class="rilevate"><span>✨ Nel testo ho sentito anche</span>${htmlChipsEmo(rilevate)}</div>` : ''}
     </div>
   </article>
@@ -830,8 +831,10 @@ function viewEditor(el, id, dataScelta) {
     <section><h3 class="ed-label">Cosa senti?</h3>
       <div class="sugg-box hidden" id="ed-sugg"></div>
       <div class="chips" id="ed-emo">${EMOZIONI.map(em => `<button class="chip" data-emo="${em.k}" style="--cc:${em.c}">${em.e} ${em.l}</button>`).join('')}</div></section>
+    ${typeof htmlEditorExtra === 'function' ? htmlEditorExtra(v) : ''}
     <section><h3 class="ed-label">Foto</h3><div class="foto-strip" id="ed-foto"></div></section>
     <input class="ed-titolo" id="ed-titolo" placeholder="Un titolo per oggi (facoltativo)" maxlength="120">
+    ${typeof htmlSpuntoEditor === 'function' ? htmlSpuntoEditor(v) : ''}
     <textarea class="ed-testo" id="ed-testo" placeholder="Com’è andata? Racconta, senza fretta…"></textarea>
     <div class="ed-riga bello"><span>☀️</span><textarea id="ed-bello" rows="1" placeholder="Il momento più bello"></textarea></div>
     <div class="ed-riga brutto"><span>🌧️</span><textarea id="ed-brutto" rows="1" placeholder="Il momento più difficile"></textarea></div>
@@ -856,6 +859,7 @@ function viewEditor(el, id, dataScelta) {
   };
   const aggiornaSugg = debounce(disegnaSugg, 450);
   disegnaUmore(); disegnaEmo(); disegnaSugg();
+  if (typeof collegaEditorExtra === 'function') collegaEditorExtra(el, v, salvaBozza);
 
   const strip = $('#ed-foto', el);
   function disegnaFoto() {

@@ -175,7 +175,7 @@ function voceStoria(el, e) {
       ${fr && fr.frase && (e.text || '').length > 60 ? `<small class="t-lab">In una frase</small><p class="st-frase">${esc(fr.frase)}</p>` : ''}
       ${e.title ? `<h2 class="st-tit">${esc(e.title)}</h2>` : ''}
       ${e.text ? `<p class="st-testo">${esc(e.text)}</p>` : ''}
-      ${htmlMomenti(e)}${htmlChipsEmo(e.emotions || [])}
+      ${htmlMomenti(e)}${htmlChipsEmo(e.emotions || [])}${typeof htmlTagVoce === 'function' ? htmlTagVoce(e) : ''}
       <div class="st-azioni"><button class="icon-btn flat fav ${e.fav ? 'on' : ''}" data-az="fav" data-fav="${e.id}" aria-label="Preferito">${ICON.cuore}</button>
         <a class="icon-btn flat" href="#modifica/${e.id}" aria-label="Modifica">${ICON.modifica}</a>
         <button class="st-tutta" data-az="classica">Pagina intera</button></div>

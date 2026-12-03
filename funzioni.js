@@ -210,3 +210,132 @@ function htmlExtraPensiero(d) {
   if (d.agire) parti.push(`<p class="av-extra"><b>${d.agire.puo ? (d.agire.fatto ? '✓ Passo fatto:' : 'Passo da fare:') : 'Lasciata andare:'}</b> ${esc(d.agire.puo ? d.agire.passo : d.agire.preoccupazione)}</p>`);
   return parti.join('');
 }
+
+/* =========================================================
+   F8 · Griglia dell'umore: energia (alta/bassa) × piacevole/spiacevole, 100 parole
+   ========================================================= */
+const SENTIRE = {
+  rosso: { l: 'Energia alta · spiacevole', c: '#FF6B6B', p: ['Ansia', 'Rabbia', 'Frustrazione', 'Agitazione', 'Paura', 'Nervosismo', 'Irritazione', 'Pressione', 'Panico', 'Gelosia', 'Preoccupazione', 'Tensione', 'Inquietudine', 'Impazienza', 'Fastidio', 'Stress', 'Allarme', 'Imbarazzo', 'Vergogna', 'Senso di colpa', 'Rancore', 'Disgusto', 'Confusione', 'Insicurezza', 'Sopraffazione'] },
+  giallo: { l: 'Energia alta · piacevole', c: '#FFC845', p: ['Entusiasmo', 'Gioia', 'Euforia', 'Eccitazione', 'Allegria', 'Orgoglio', 'Speranza', 'Ispirazione', 'Sorpresa', 'Divertimento', 'Energia', 'Motivazione', 'Fiducia in me', 'Curiosità', 'Passione', 'Felicità', 'Spensieratezza', 'Carica', 'Ottimismo', 'Stupore', 'Meraviglia', 'Soddisfazione', 'Voglia di fare', 'Complicità', 'Leggerezza'] },
+  blu: { l: 'Energia bassa · spiacevole', c: '#6C8CFF', p: ['Tristezza', 'Stanchezza', 'Delusione', 'Solitudine', 'Noia', 'Vuoto', 'Malinconia', 'Scoraggiamento', 'Nostalgia', 'Apatia', 'Esaurimento', 'Rassegnazione', 'Abbattimento', 'Sconforto', 'Pesantezza', 'Demotivazione', 'Distacco', 'Amarezza', 'Rimpianto', 'Inadeguatezza', 'Smarrimento', 'Fragilità', 'Svogliatezza', 'Isolamento', 'Tedio'] },
+  verde: { l: 'Energia bassa · piacevole', c: '#3FC59B', p: ['Calma', 'Serenità', 'Sollievo', 'Gratitudine', 'Tenerezza', 'Pace', 'Appagamento', 'Fiducia', 'Rilassatezza', 'Sicurezza', 'Contentezza', 'Equilibrio', 'Quiete', 'Accoglienza', 'Affetto', 'Benessere', 'Compassione', 'Riposo', 'Tranquillità', 'Armonia', 'Presenza', 'Dolcezza', 'Comprensione', 'Conforto', 'Distensione'] },
+};
+function htmlSentire(s) {
+  const q = s && s.q;
+  return `<section class="sentire"><h3 class="ed-label">Più precisamente? <small>energia e piacevolezza</small></h3>
+    <div class="sentire-griglia">${['rosso', 'giallo', 'blu', 'verde'].map(k => `<button class="sq ${k} ${q === k ? 'on' : ''}" data-sq="${k}" style="--sc:${SENTIRE[k].c}"><span>${SENTIRE[k].l}</span>${q === k && s.parola ? `<b>${esc(s.parola)}</b>` : ''}</button>`).join('')}</div>
+    <div class="chips small sentire-parole ${q ? '' : 'hidden'}" id="sentire-parole">${q ? SENTIRE[q].p.map(p => `<button class="chip ${s.parola === p ? 'on' : ''}" data-parola="${esc(p)}" style="--cc:${SENTIRE[q].c}">${p}</button>`).join('') : ''}</div></section>`;
+}
+function htmlSentirePill(e) {
+  const s = e.sentire;
+  return s && s.parola && SENTIRE[s.q] ? `<span class="sentire-pill" style="--sc:${SENTIRE[s.q].c}">${esc(s.parola)}</span>` : '';
+}
+
+/* =========================================================
+   F9 · Persone, luoghi, attività
+   ========================================================= */
+const ATTIVITA_BASE = ['Lavoro', 'Studio', 'Sport', 'Amici', 'Famiglia', 'Amore', 'Natura', 'Mare', 'Lettura', 'Musica', 'Cucina', 'Viaggio', 'Relax', 'Film e serie', 'Uscita', 'Casa'];
+function attivitaNote() {
+  const viste = new Map();
+  for (const e of S.entries) for (const a of (e.attivita || [])) viste.set(a, (viste.get(a) || 0) + 1);
+  return [...new Set([...ATTIVITA_BASE, ...[...viste.keys()]])];
+}
+function personeNote() {
+  const viste = new Map();
+  for (const e of S.entries) for (const p of (e.persone || [])) viste.set(p, (viste.get(p) || 0) + 1);
+  return [...viste.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+}
+function htmlChiCosa(v) {
+  const att = v.attivita || [], per = v.persone || [];
+  const note = personeNote().filter(p => !per.includes(p)).slice(0, 10);
+  return `<section class="chicosa"><h3 class="ed-label">Cosa hai fatto?</h3>
+    <div class="chips small" id="ed-att">${attivitaNote().map(a => `<button class="chip ${att.includes(a) ? 'on' : ''}" data-att="${esc(a)}">${esc(a)}</button>`).join('')}<button class="chip" data-att-nuova>+ altra</button></div>
+    <h3 class="ed-label" style="margin-top:14px">Con chi?</h3>
+    <div class="chips small" id="ed-per">${per.map(p => `<button class="chip on" data-per="${esc(p)}">${esc(p)} ✕</button>`).join('')}${note.map(p => `<button class="chip" data-per="${esc(p)}">+ ${esc(p)}</button>`).join('')}</div>
+    <div class="pill-input per-input"><span>👤</span><input id="ed-per-in" placeholder="Aggiungi una persona e premi Invio" maxlength="40"></div></section>`;
+}
+function htmlTagVoce(e) {
+  const t = [...(e.persone || []).map(p => 'con ' + p), ...(e.attivita || []).map(a => a.toLowerCase())];
+  const pill = htmlSentirePill(e);
+  return t.length || pill ? `<div class="tag-voce">${pill}${t.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '';
+}
+
+/* =========================================================
+   F11 · Spunti che cambiano (giorno, stagione, quello che hai scritto ieri)
+   ========================================================= */
+const SPUNTI_GENERALI = ['Cosa ti è rimasto addosso di oggi?', 'Qual è stato il momento più tuo, oggi?', 'Cosa ti ha sorpreso oggi?', 'Una cosa piccola che ti ha fatto bene.', 'Di cosa avevi bisogno oggi, e l’hai avuto?', 'Cosa vorresti ricordare di questa giornata tra un anno?', 'Chi hai incontrato oggi, e cosa ti ha lasciato?', 'Cosa ti ha dato energia, e cosa te l’ha tolta?'];
+const SPUNTI_GIORNO = { 1: 'Com’è iniziata la settimana?', 3: 'Metà settimana: come stai davvero?', 5: 'Cosa ti porti via da questa settimana?', 6: 'Cosa hai fatto solo per te, oggi?', 0: 'Cosa vuoi lasciare andare prima di lunedì?' };
+const SPUNTI_MESE = { 11: 'Cosa ti scalda, in questi giorni freddi?', 0: 'Cosa vorresti portarti in quest’anno nuovo?', 1: 'Cosa ti tiene compagnia in questo inverno?', 2: 'Cosa sta rinascendo, intorno a te o dentro?', 3: 'Cosa sta sbocciando in questo periodo?', 5: 'Cosa sa di estate, oggi?', 6: 'Che ricordo di quest’estate vuoi tenere?', 7: 'Cosa ti sta riposando, in questi giorni?', 8: 'Come stai ripartendo dopo l’estate?', 9: 'Cosa stai raccogliendo in questo autunno?', 10: 'Cosa ti fa compagnia nelle sere più lunghe?' };
+function spuntiEditor(data) {
+  const out = [];
+  const d = parseDate(data || oggiISO());
+  const ieri = vociDelGiorno(spostaGiorni(data || oggiISO(), -1));
+  if (ieri.length) {
+    const t = ieri.map(testoVoce).join('. ');
+    const nomi = _nomiDi(t), temi = _temiDi(t);
+    if (nomi.length) out.push(`Ieri parlavi di ${nomi[0]}: come sono andate le cose?`);
+    if (temi.length) out.push(`Ieri scrivevi ${temi[0].p}: com’è andata a finire?`);
+    const r = fraseGiorno(ieri);
+    if (r && r.umore != null && r.umore <= 2.4) out.push('Ieri è stata una giornata pesante. Oggi come va?');
+  }
+  if (SPUNTI_GIORNO[d.getDay()]) out.push(SPUNTI_GIORNO[d.getDay()]);
+  if (SPUNTI_MESE[d.getMonth()]) out.push(SPUNTI_MESE[d.getMonth()]);
+  const n = Number((data || oggiISO()).replace(/-/g, ''));
+  for (let i = 0; i < 3; i++) out.push(SPUNTI_GENERALI[(n + i) % SPUNTI_GENERALI.length]);
+  return [...new Set(out)];
+}
+
+/* ---------- collegamento all'editor (chiamato da viewEditor) ---------- */
+function htmlEditorExtra(v) { return htmlSentire(v.sentire) + htmlChiCosa(v); }
+function collegaEditorExtra(el, v, salvaBozza) {
+  v.attivita = v.attivita || []; v.persone = v.persone || [];
+  const ridisegna = () => {
+    const box = $('.sentire', el); if (box) box.outerHTML = htmlSentire(v.sentire);
+    const cc = $('.chicosa', el); if (cc) cc.outerHTML = htmlChiCosa(v);
+    collegaPersona();
+  };
+  const aggiungiPersona = nome => {
+    nome = nome.trim().replace(/\s+/g, ' ');
+    if (!nome) return;
+    nome = nome.charAt(0).toUpperCase() + nome.slice(1);
+    if (!v.persone.includes(nome)) v.persone.push(nome);
+    salvaBozza(); ridisegna();
+    const inp = $('#ed-per-in', el); if (inp) inp.focus();
+  };
+  function collegaPersona() {
+    const inp = $('#ed-per-in', el);
+    if (inp) inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ',') { ev.preventDefault(); aggiungiPersona(inp.value); } });
+    if (inp) inp.addEventListener('blur', () => { if (inp.value.trim()) aggiungiPersona(inp.value); });
+  }
+  collegaPersona();
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-sq],[data-parola],[data-att],[data-att-nuova],[data-per],[data-spunto-altro]');
+    if (!b) return;
+    if (b.dataset.sq) { const q = b.dataset.sq; v.sentire = v.sentire && v.sentire.q === q ? v.sentire : { q, parola: '' }; salvaBozza(); return ridisegna(); }
+    if (b.dataset.parola) { v.sentire = { q: v.sentire.q, parola: v.sentire.parola === b.dataset.parola ? '' : b.dataset.parola }; salvaBozza(); return ridisegna(); }
+    if (b.dataset.att) { const a = b.dataset.att; v.attivita = v.attivita.includes(a) ? v.attivita.filter(x => x !== a) : [...v.attivita, a]; b.classList.toggle('on'); salvaBozza(); return; }
+    if (b.hasAttribute('data-att-nuova')) {
+      const box = $('#ed-att', el);
+      if ($('#ed-att-in', el)) return $('#ed-att-in', el).focus();
+      b.insertAdjacentHTML('beforebegin', '<input id="ed-att-in" class="chip-input" placeholder="Attività…" maxlength="30">');
+      const inp = $('#ed-att-in', el);
+      inp.focus();
+      const fatto = () => { const a = inp.value.trim(); if (a) { const k = a.charAt(0).toUpperCase() + a.slice(1); if (!v.attivita.includes(k)) v.attivita.push(k); salvaBozza(); } ridisegna(); };
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); fatto(); } });
+      inp.addEventListener('blur', fatto);
+      return;
+    }
+    if (b.dataset.per) { const p = b.dataset.per; v.persone = v.persone.includes(p) ? v.persone.filter(x => x !== p) : [...v.persone, p]; salvaBozza(); return ridisegna(); }
+    if (b.hasAttribute('data-spunto-altro')) {
+      const lista = spuntiEditor(v.date);
+      const sp = $('#ed-spunto-t', el);
+      const i = (lista.indexOf(sp.textContent) + 1) % lista.length;
+      sp.textContent = lista[i];
+      const ta = $('#ed-testo', el); if (ta && !ta.value) ta.placeholder = lista[i];
+    }
+  });
+}
+function htmlSpuntoEditor(v) {
+  const s = spuntiEditor(v.date)[0];
+  return `<div class="ed-spunto"><span>✨</span><p id="ed-spunto-t">${esc(s)}</p><button class="icon-btn flat" data-spunto-altro aria-label="Un altro spunto">↻</button></div>`;
+}
