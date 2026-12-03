@@ -1,7 +1,7 @@
 /* Diario — service worker: prima la rete, poi la cache (così l'app si apre anche offline sul telefono).
    Gestisce SOLO i file dell'app (stesso indirizzo): le chiamate a GitHub e i font non passano di qui. */
-const CACHE = 'diario-v3';
-const FILE = ['./', './index.html', './stile.css', './app.js', './analisi.js', './sync.js', './manifest.webmanifest',
+const CACHE = 'diario-v4';
+const FILE = ['./', './index.html', './stile.css', './temi.css', './app.js', './temi.js', './analisi.js', './sync.js', './manifest.webmanifest',
   './icone/icona.svg', './icone/icona-192.png', './icone/icona-512.png', './icone/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

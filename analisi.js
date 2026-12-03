@@ -26,7 +26,8 @@ const EMO_MAP = Object.fromEntries(EMOZIONI.map(e => [e.k, e]));
 const LESSICO = {
   felicita: ['felic', 'contento$', 'contenta$', 'contenti$', 'contente$', 'allegr', 'gioia$', 'gioios', 'sorris', 'sorrid',
     'risate', 'ridere$', 'bellissim', 'fantastic', 'stupend', 'meravigli', 'splendid', 'divertit', 'divertent',
-    'spensierat', 'evviva$', 'che bello', 'che bella', 'giornata bella', 'bella giornata'],
+    'spensierat', 'evviva$', 'che bello', 'che bella', 'giornata bella', 'bella giornata', 'abbiamo riso', 'ho riso',
+    'riso tantissimo', 'riso un sacco', 'mi sono divertit', 'bella serata', 'serata bella', 'andata bene', 'andato bene', 'sto bene'],
   serenita: ['seren', 'tranquill', 'rilassat', 'rilassant', 'relax', 'calma$', 'calmo$', 'pace$', 'leggerezz',
     'leggero$', 'leggera$', 'riposat', 'quiete$', 'armonia$', 'equilibri', 'in pace', 'con calma', 'lentezza'],
   gratitudine: ['grato$', 'grata$', 'grati$', 'grate$', 'gratitudin', 'grazie$', 'ringrazi', 'riconoscent', 'fortunat',
@@ -40,7 +41,8 @@ const LESSICO = {
   malinconia: ['malincon', 'nostalgi', 'rimpiant', 'rimpiang', 'vuoto$', 'grigio$', 'grigia$', 'mi manc', 'mi mancan',
     'mi e mancat', 'ci manc', 'senso di vuoto', 'vuoto dentro', 'come una volta', 'non c e piu', 'pensieros'],
   tristezza: ['trist', 'piang', 'pianto$', 'lacrim', 'infelic', 'delus', 'abbattut', 'depress', 'dolore$', 'soffr',
-    'sofferen', 'scoraggi', 'pesant', 'giu di morale', 'mi sento giu', 'sono giu', 'a terra', 'cuore spezzato', 'avvilit'],
+    'sofferen', 'scoraggi', 'pesant', 'giu di morale', 'mi sento giu', 'sono giu', 'a terra', 'cuore spezzato', 'avvilit',
+    'inutil', 'andata male', 'andato male', 'giornata no', 'un disastro'],
   ansia: ['ansia$', 'ansie$', 'ansios', 'agitat', 'agitazion', 'preoccup', 'paura$', 'paure$', 'panico$', 'teso$', 'tesa$',
     'tension', 'nervos', 'insicur', 'angosci', 'timore$', 'rimugin', 'inquiet', 'ossession', 'attacco di panico',
     'mi frulla', 'cuore a mille', 'non riesco a smettere di pensare', 'nodo allo stomaco', 'nodo in gola'],
@@ -285,4 +287,127 @@ function cosaHoNotato(voci) {
   }
 
   return out.length ? out : [{ ico: '🌿', t: 'Per ora il tuo umore è stato abbastanza stabile: nessun periodo si distingue dagli altri.' }];
+}
+
+/* =========================================================
+   La giornata in una frase (tutto sul dispositivo, nessun servizio esterno)
+   Divide il testo in pezzi (frasi e "però / poi / alla fine…"), guarda se ogni pezzo è
+   positivo o negativo, di cosa parla (lavoro, amici, famiglia…) e con chi, poi compone una frase.
+   ========================================================= */
+const TEMI_FRASE = [
+  { k: 'lavoro', p: 'al lavoro', r: ['lavor', 'ufficio', 'riunion', 'collegh', 'capo$', 'client', 'progett', 'presentazion', 'call$', 'meeting', 'turno$', 'trasfert'] },
+  { k: 'studio', p: 'con lo studio', r: ['studi', 'esam', 'universit', 'lezion', 'tesi$', 'professor'] },
+  { k: 'amici', p: 'con gli amici', r: ['amic', 'aperitiv', 'festa$', 'compleann', 'serata con', 'sono uscit', 'siamo uscit'] },
+  { k: 'famiglia', p: 'in famiglia', r: ['mamma', 'papa$', 'genitor', 'fratell', 'sorell', 'nonn', 'famiglia', 'cugin', 'zia$', 'zio$'] },
+  { k: 'amore', p: 'in amore', r: ['fidanzat', 'appuntament', 'innamor', 'bacio$', 'baciat', 'la mia ragazza', 'il mio ragazzo'] },
+  { k: 'salute', p: 'con la salute', r: ['medic', 'mal di', 'febbre', 'ospedal', 'visita$', 'influenz', 'raffreddor'] },
+  { k: 'sport', p: 'con lo sport', r: ['palestr', 'corsa$', 'correre', 'allenament', 'calcio', 'nuot', 'bici$', 'yoga', 'partita$'] },
+  { k: 'fuori', p: 'all’aria aperta', r: ['mare$', 'montagn', 'lago$', 'passeggiat', 'parco$', 'camminat', 'spiaggia', 'natura$'] },
+  { k: 'viaggio', p: 'in viaggio', r: ['viaggi', 'treno', 'aereo', 'vacanz', 'aeroporto'] },
+  { k: 'casa', p: 'a casa', r: ['a casa', 'in casa', 'pulizi', 'trasloc', 'divano', 'cucinat'] },
+];
+const _NON_NOMI = new Set(['Però', 'Poi', 'Oggi', 'Ieri', 'Domani', 'Stasera', 'Stamattina', 'Dio', 'Madonna', 'Natale', 'Pasqua', 'Ma', 'E', 'Che', 'Non', 'Mi', 'Ho', 'Sono', 'La', 'Il', 'Lo', 'Le', 'Gli', 'Un', 'Una', 'In', 'Alla', 'Al', 'Per', 'Con', 'Quando', 'Anche', 'Comunque', 'Insomma', 'Alla']);
+const _CONNETTIVI = /\s(?=(?:però|ma|poi|invece|alla fine|per fortuna|fortunatamente|dopo|nel pomeriggio|la sera|stasera)\s)/i;
+
+function _temiDi(testo) {
+  const tk = tokens(testo), piatto = ' ' + tk.join(' ') + ' ';
+  const out = [];
+  for (const T of TEMI_FRASE) {
+    const ok = T.r.some(r => r.includes(' ') ? piatto.includes(' ' + r) : r.endsWith('$') ? tk.includes(r.slice(0, -1)) : tk.some(t => t.startsWith(r)));
+    if (ok) out.push(T);
+  }
+  return out;
+}
+function _nomiDi(testo) {
+  const nomi = [];
+  for (const frase of String(testo).split(/[.!?\n]+/)) {
+    const parole = frase.trim().split(/[\s,;:()"“”]+/);
+    parole.forEach((p, i) => {
+      if (i === 0 || !/^[A-ZÀ-Ý][a-zà-ÿ]{2,}$/.test(p) || _NON_NOMI.has(p)) return;
+      if (_MESI_A.includes(p.toLowerCase()) || _GIORNI_A.includes(p.toLowerCase())) return;
+      if (!nomi.includes(p)) nomi.push(p);
+    });
+  }
+  return nomi.slice(0, 3);
+}
+function _valenza(testo) {
+  const a = analizzaTesto(testo);
+  let pos = 0, neg = 0, top = null, topN = 0;
+  for (const k in a) {
+    const em = EMO_MAP[k]; if (!em) continue;
+    if (em.pos) pos += a[k]; else neg += a[k];
+    if (a[k] > topN) { top = k; topN = a[k]; }
+  }
+  return { v: pos - neg, pos, neg, a, top };
+}
+const _APERTURA_POS = { felicita: 'Una bella giornata', serenita: 'Una giornata serena', gratitudine: 'Una giornata piena di gratitudine', amore: 'Una giornata piena d’affetto', entusiasmo: 'Una giornata piena di entusiasmo', orgoglio: 'Una giornata di soddisfazioni' };
+const _APERTURA_NEG = { tristezza: 'Una giornata pesante', malinconia: 'Una giornata malinconica', ansia: 'Una giornata piena di pensieri', stress: 'Una giornata di corsa', rabbia: 'Una giornata nervosa', stanchezza: 'Una giornata stancante', solitudine: 'Una giornata un po’ solitaria' };
+const _CODA = { malinconia: 'un po’ di malinconia', tristezza: 'un velo di tristezza', ansia: 'qualche pensiero', stress: 'un po’ di stress', rabbia: 'un po’ di nervoso', stanchezza: 'tanta stanchezza', solitudine: 'un po’ di solitudine' };
+const _conChi = nomi => nomi.length ? 'con ' + (nomi.length === 1 ? nomi[0] : nomi.slice(0, -1).join(', ') + ' e ' + nomi[nomi.length - 1]) : '';
+
+/** voci: le pagine di un giorno. Ritorna { frase, umore (1-5 o null), emozioni: [chiavi più presenti] } */
+function fraseGiorno(voci) {
+  voci = (voci || []).filter(Boolean);
+  if (!voci.length) return null;
+  const testo = voci.map(testoVoce).filter(Boolean).join('. ');
+  const pezzi = testo.split(/[.!?\n;]+/).flatMap(f => f.split(_CONNETTIVI)).map(s => s.trim()).filter(s => s.length > 2);
+  const val = pezzi.map(p => ({ p, ...(_valenza(p)) }));
+  const tot = _valenza(testo);
+  const umoriDati = voci.map(v => v.mood).filter(Boolean);
+  const umore = umoriDati.length ? umoriDati.reduce((s, x) => s + x, 0) / umoriDati.length : (typeof umoreVoce === 'function' ? (voci.map(umoreVoce).filter(x => x != null)[0] ?? null) : null);
+  const emozioni = Object.entries(tot.a).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  for (const v of voci) for (const k of (v.emotions || [])) if (!emozioni.includes(k)) emozioni.push(k);
+
+  let segnati = val.filter(x => x.v !== 0);
+  // un'ultima riga negativa dopo una parte positiva è una "coda" (es. "mi manca un po' casa"): non cambia l'andamento
+  let coda = null;
+  if (segnati.length >= 3 && segnati[segnati.length - 1].v < 0 && segnati[segnati.length - 2].v > 0 && segnati.slice(0, -2).some(x => x.v < 0)) {
+    coda = segnati[segnati.length - 1];
+    segnati = segnati.slice(0, -1);
+  }
+  const primo = segnati[0], ultimo = segnati[segnati.length - 1];
+  // persone e temi cercati in tutte le parti dello stesso segno (positive o negative)
+  const dettaglio = (x, preferisciNomi) => {
+    if (!x) return '';
+    const testoSegno = segnati.filter(y => Math.sign(y.v) === Math.sign(x.v)).map(y => y.p).join('. ') || x.p;
+    const nomi = _nomiDi(testoSegno), temi = _temiDi(testoSegno);
+    if (preferisciNomi && nomi.length) return ' ' + _conChi(nomi);
+    if (temi.length) return ' ' + temi[0].p;
+    if (nomi.length) return ' ' + _conChi(nomi);
+    return '';
+  };
+  let frase;
+  if (primo && ultimo && primo !== ultimo && primo.v < 0 && ultimo.v > 0) {
+    frase = `Partita in salita${dettaglio(primo)}, poi più leggera${dettaglio(ultimo, true)}`;
+  } else if (primo && ultimo && primo !== ultimo && primo.v > 0 && ultimo.v < 0) {
+    frase = `Iniziata bene${dettaglio(primo, true)}, poi si è fatta pesante${dettaglio(ultimo)}`;
+  } else if (tot.v > 0 || (!segnati.length && umore >= 3.6)) {
+    const posTop = emozioni.find(k => EMO_MAP[k] && EMO_MAP[k].pos);
+    const best = segnati.slice().sort((a, b) => b.v - a.v)[0];
+    frase = (_APERTURA_POS[posTop] || 'Una bella giornata') + (best ? dettaglio(best, true).replace(/^ (con|al|in|a|all)/, ', soprattutto $1') : '');
+  } else if (tot.v < 0 || (!segnati.length && umore != null && umore <= 2.4)) {
+    const negTop = emozioni.find(k => EMO_MAP[k] && !EMO_MAP[k].pos);
+    const worst = segnati.slice().sort((a, b) => a.v - b.v)[0];
+    frase = (_APERTURA_NEG[negTop] || 'Una giornata pesante') + (worst ? dettaglio(worst).replace(/^ (con|al|in|a|all)/, ', soprattutto $1') : '');
+  } else {
+    const temi = _temiDi(testo);
+    frase = temi.length >= 2 ? `Una giornata tranquilla, tra ${temi[0].k} e ${temi[1].k}` : temi.length ? `Una giornata tranquilla ${temi[0].p}` : '';
+    if (!frase) {
+      const prima = (voci[0].title || testo.split(/[.!?\n]+/)[0] || '').trim();
+      frase = prima ? prima.charAt(0).toUpperCase() + prima.slice(1, 90) + (prima.length > 90 ? '…' : '') : 'Una giornata da ricordare';
+    }
+  }
+  // coda: un'emozione negativa che resta alla fine di una giornata finita bene
+  if (coda && coda.top && _CODA[coda.top]) frase += `; resta ${_CODA[coda.top]}`;
+  else if (ultimo && ultimo.v < 0 && ultimo !== primo && tot.v > 0 && ultimo.top && _CODA[ultimo.top]) frase += `; resta ${_CODA[ultimo.top]}`;
+  return { frase: frase.replace(/\s+/g, ' ').trim() + '.', umore, emozioni: emozioni.slice(0, 5) };
+}
+/** Etichetta breve per l'umore: "Serenità, un po' di stanchezza" */
+function etichettaUmore(voci) {
+  const r = fraseGiorno(voci);
+  if (!r || !r.emozioni.length) return r && r.umore ? null : null;
+  const pos = r.emozioni.find(k => EMO_MAP[k] && EMO_MAP[k].pos), neg = r.emozioni.find(k => EMO_MAP[k] && !EMO_MAP[k].pos);
+  const nome = k => EMO_MAP[k].l.toLowerCase();
+  if (pos && neg) return `${EMO_MAP[pos].l}, un po’ di ${nome(neg)}`;
+  return EMO_MAP[pos || neg].l;
 }

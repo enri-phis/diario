@@ -1,0 +1,209 @@
+/* =========================================================
+   Diario — temi: Cielo, Vetro, Aurora.
+   Il tema "Attuale" è stile.css così com'è. Qui ogni tema ridefinisce le variabili
+   (colori, caratteri, sfumature, Svuotatesta, 5 minuti) e disegna la sua Home (temi.js).
+   html:root[...] ha più peso di :root[data-palette] di stile.css.
+   ========================================================= */
+
+/* faccine disegnate (tutti i temi tranne Attuale) */
+svg.ic-u { width: 1.3em; height: 1.3em; vertical-align: -.28em; overflow: visible; flex: none; }
+.mood-ring span svg.ic-u { width: 26px; height: 26px; }
+.mood-big svg.ic-u { width: 1em; height: 1em; }
+.cal-emo svg.ic-u { width: 15px; height: 15px; }
+
+/* ---------- Impostazioni → Tema ---------- */
+.temi-scelta { padding: 6px; display: grid; gap: 4px; }
+.tema-opz { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px; border-radius: 18px; border: 1.5px solid transparent; background: none; cursor: pointer; color: var(--text); }
+.tema-opz.on { border-color: var(--accent); background: var(--surface-2); }
+.tema-opz:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tema-opz .vi-txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.tema-opz .vi-txt b { font-size: 15px; }
+.tema-opz .vi-txt small { color: var(--muted); font-size: 12px; line-height: 1.3; }
+.tema-sw { display: flex; flex: none; }
+.tema-sw i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--surface-solid); margin-left: -7px; box-shadow: 0 0 0 1px var(--line); }
+.tema-sw i:first-child { margin-left: 0; }
+.tema-fac { display: flex; align-items: center; gap: 2px; flex: none; font-size: 20px; }
+.tema-fac svg { width: 24px; height: 24px; }
+.tema-sera { margin: 4px 4px 2px; border-top: 1px solid var(--line); padding-top: 12px; }
+.tema-sera select { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-solid); color: var(--text); flex: none; }
+
+/* ---------- pezzi comuni alle Home dei temi ---------- */
+.t-testa { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 4px 0 14px; }
+.t-saluto { font: 600 15px var(--sans); color: var(--muted); margin: 10px 0 0; }
+.t-saluto em, .ve-tit em { font-style: normal; color: var(--text); }
+.t-lab { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.t-vuoto { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--surface-3); margin: 10px auto; }
+.t-sez { margin-top: 24px; }
+.t-sync { display: inline-flex; margin: 0 0 12px; }
+.t-anello .tr { fill: none; stroke: var(--surface-3); stroke-width: 6; }
+.t-anello .arc { fill: none; stroke: transparent; stroke-width: 6; stroke-linecap: round; }
+.t-anello .arc.on { stroke: var(--accent); }
+.t-anello .arc.s.on { stroke: var(--accent-2); }
+
+/* =========================================================
+   CIELO
+   ========================================================= */
+html:root[data-stile="cielo"] {
+  --t-sfondo: radial-gradient(ellipse 160px 50px at 82% 7%, rgba(255, 255, 255, .9), transparent 70%), radial-gradient(ellipse 120px 40px at 14% 15%, rgba(255, 255, 255, .75), transparent 70%), linear-gradient(180deg, #9FD0FF 0%, #CFE8FF 38%, #FFF1E4 100%);
+  --bg: #D7ECFF; --surface: rgba(255, 255, 255, .74); --surface-solid: #FFFFFF; --surface-2: rgba(22, 50, 79, .06); --surface-3: rgba(22, 50, 79, .12);
+  --text: #16324F; --muted: #56708C; --faint: #9DB0C4; --line: rgba(22, 50, 79, .1); --hi: rgba(255, 255, 255, .95);
+  --g1: #7FC4FF; --g2: #5AA9F5; --g3: #FFC46B; --g4: #FF9E8A; --accent: #2F7BEA; --accent-2: #F2A54A;
+  --grad: conic-gradient(from 200deg, #7FC4FF, #FFD27A, #FFB0A0, #7FC4FF);
+  --grad-soft: linear-gradient(135deg, #EAF5FF, #FFF4E6);
+  --blob1: #FFFFFF; --blob2: #FFFFFF; --blob3: #FFFFFF;
+  --calma: radial-gradient(circle at 78% 14%, rgba(255, 240, 200, .2) 0, transparent 26%), linear-gradient(180deg, #0E1A3A 0%, #1B2A55 60%, #2B3566 100%);
+  --mattina: linear-gradient(135deg, #FFE3A8 0%, #FFC2A6 100%);
+  --sera: linear-gradient(135deg, #3B4C8F 0%, #1B2A55 100%);
+  --serif: 'Outfit', system-ui, sans-serif; --sans: 'Outfit', system-ui, sans-serif;
+  --shadow: 0 1px 1px rgba(22, 50, 79, .03), 0 10px 26px -16px rgba(22, 50, 79, .45);
+  --r: 22px;
+}
+@media (prefers-color-scheme: dark) {
+  html:root[data-stile="cielo"]:not([data-theme="light"]) {
+    --t-sfondo: radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.4px) 7px 5px / 83px 61px, radial-gradient(circle, rgba(255, 255, 255, .45) 0 .8px, transparent 1.2px) 29px 23px / 47px 79px, radial-gradient(circle at 80% 8%, rgba(255, 236, 190, .18) 0, transparent 22%), linear-gradient(180deg, #0E1A3A 0%, #1B2A55 60%, #2B3566 100%);
+    --bg: #12204A; --surface: rgba(255, 255, 255, .08); --surface-solid: #1E2C5A; --surface-2: rgba(255, 255, 255, .06); --surface-3: rgba(255, 255, 255, .14);
+    --text: #EAF1FF; --muted: #9FB2D6; --faint: #6D80A8; --line: rgba(255, 255, 255, .1); --hi: rgba(255, 255, 255, .08); --accent: #8FC2FF;
+  }
+}
+html:root[data-stile="cielo"][data-theme="dark"] {
+  --t-sfondo: radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.4px) 7px 5px / 83px 61px, radial-gradient(circle, rgba(255, 255, 255, .45) 0 .8px, transparent 1.2px) 29px 23px / 47px 79px, radial-gradient(circle at 80% 8%, rgba(255, 236, 190, .18) 0, transparent 22%), linear-gradient(180deg, #0E1A3A 0%, #1B2A55 60%, #2B3566 100%);
+  --bg: #12204A; --surface: rgba(255, 255, 255, .08); --surface-solid: #1E2C5A; --surface-2: rgba(255, 255, 255, .06); --surface-3: rgba(255, 255, 255, .14);
+  --text: #EAF1FF; --muted: #9FB2D6; --faint: #6D80A8; --line: rgba(255, 255, 255, .1); --hi: rgba(255, 255, 255, .08); --accent: #8FC2FF;
+}
+html[data-stile="cielo"] .btn.primary { background: #16324F; color: #fff; box-shadow: 0 10px 22px -12px rgba(22, 50, 79, .7); }
+html[data-stile="cielo"][data-theme="dark"] .btn.primary { background: #EAF1FF; color: #12204A; }
+@media (prefers-color-scheme: dark) { html[data-stile="cielo"]:not([data-theme="light"]) .btn.primary { background: #EAF1FF; color: #12204A; } }
+/* Home Cielo */
+.ci-ieri { display: flex; gap: 14px; align-items: center; margin: 2px 0 16px; color: var(--text); }
+.ci-grande svg.ic-u { width: 104px; height: 104px; }
+.ci-ieri p { font: 700 20px/1.24 var(--sans); margin: 4px 0 0; letter-spacing: -.01em; }
+.ci-sett { padding: 12px 12px 8px; margin-bottom: 12px; }
+.ci-giorni { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; margin-top: 6px; }
+.ci-giorni a { display: grid; justify-items: center; gap: 3px; font-size: 11.5px; font-weight: 700; color: var(--muted); padding: 5px 0; border-radius: 14px; }
+.ci-giorni a.oggi { background: var(--surface-solid); color: var(--text); }
+.ci-giorni svg.ic-u { width: 32px; height: 32px; }
+.ci-oggi { padding: 14px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ci-oggi p { margin: 0; font: 700 17px/1.25 var(--sans); }
+.ci-oggi .btn { flex: none; }
+.ci-oggi .btn svg { width: 16px; height: 16px; }
+.ci-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ci-mini .card { padding: 14px; display: grid; gap: 2px; color: var(--text); }
+.ci-mini svg { width: 24px; height: 24px; color: var(--accent); margin-bottom: 4px; }
+.ci-mini b { font-size: 15px; }
+.ci-mini small { color: var(--muted); font-size: 12px; }
+/* Svuotatesta: la luna al posto della sfera */
+html[data-stile="cielo"] .sfera { width: 128px; height: 128px; background: radial-gradient(circle at 38% 34%, #FFF9E6, #F1D597 70%); box-shadow: 0 0 0 18px rgba(255, 240, 200, .06), 0 0 70px rgba(255, 230, 170, .45); }
+html[data-stile="cielo"] body.zona-calma, html[data-stile="cielo"] body.zona-calma .atmosfera { background: #0E1A3A; }
+
+/* =========================================================
+   VETRO
+   ========================================================= */
+html:root[data-stile="vetro"] {
+  --t-sfondo: radial-gradient(circle at 15% 6%, #8DB6FF 0, transparent 48%), radial-gradient(circle at 98% 38%, #D3A6FF 0, transparent 44%), radial-gradient(circle at 22% 96%, #FFB89C 0, transparent 50%), #E6EBFF;
+  --bg: #E6EBFF; --surface: rgba(255, 255, 255, .45); --surface-solid: #FFFFFF; --surface-2: rgba(20, 24, 43, .06); --surface-3: rgba(20, 24, 43, .12);
+  --text: #14182B; --muted: #5B6076; --faint: #A2A6B8; --line: rgba(255, 255, 255, .8); --hi: rgba(255, 255, 255, .95);
+  --vetro-bordo: rgba(255, 255, 255, .85);
+  --g1: #5B8CFF; --g2: #8E7CFF; --g3: #C08BFF; --g4: #FF9E7D; --accent: #2E5BFF; --accent-2: #B26BFF;
+  --grad: conic-gradient(from 200deg, #5B8CFF, #C08BFF, #FF9E7D, #5B8CFF);
+  --grad-soft: linear-gradient(135deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .3));
+  --calma: radial-gradient(circle at 20% 8%, rgba(91, 140, 255, .55) 0, transparent 50%), radial-gradient(circle at 92% 72%, rgba(192, 139, 255, .45) 0, transparent 50%), #0E1330;
+  --mattina: linear-gradient(135deg, #C9DAFF 0%, #F3D6FF 100%);
+  --sera: linear-gradient(135deg, #4D5BEA 0%, #251C6B 100%);
+  --serif: 'Inter', system-ui, sans-serif; --sans: 'Inter', system-ui, sans-serif;
+  --shadow: 0 10px 28px -16px rgba(40, 50, 120, .5);
+  --r: 26px;
+}
+@media (prefers-color-scheme: dark) {
+  html:root[data-stile="vetro"]:not([data-theme="light"]) {
+    --t-sfondo: radial-gradient(circle at 15% 6%, #2D4BB0 0, transparent 48%), radial-gradient(circle at 98% 38%, #5E2F9E 0, transparent 44%), radial-gradient(circle at 22% 96%, #9E4A35 0, transparent 50%), #0E1124;
+    --bg: #0E1124; --surface: rgba(255, 255, 255, .09); --surface-solid: #1C2142; --surface-2: rgba(255, 255, 255, .07); --surface-3: rgba(255, 255, 255, .14);
+    --text: #F2F4FF; --muted: #A7ADCB; --faint: #6B7193; --line: rgba(255, 255, 255, .14); --hi: rgba(255, 255, 255, .12); --vetro-bordo: rgba(255, 255, 255, .18); --accent: #8EA8FF;
+  }
+}
+html:root[data-stile="vetro"][data-theme="dark"] {
+  --t-sfondo: radial-gradient(circle at 15% 6%, #2D4BB0 0, transparent 48%), radial-gradient(circle at 98% 38%, #5E2F9E 0, transparent 44%), radial-gradient(circle at 22% 96%, #9E4A35 0, transparent 50%), #0E1124;
+  --bg: #0E1124; --surface: rgba(255, 255, 255, .09); --surface-solid: #1C2142; --surface-2: rgba(255, 255, 255, .07); --surface-3: rgba(255, 255, 255, .14);
+  --text: #F2F4FF; --muted: #A7ADCB; --faint: #6B7193; --line: rgba(255, 255, 255, .14); --hi: rgba(255, 255, 255, .12); --vetro-bordo: rgba(255, 255, 255, .18); --accent: #8EA8FF;
+}
+html[data-stile="vetro"] .card, html[data-stile="vetro"] .tabbar { -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border-color: var(--vetro-bordo); }
+html[data-stile="vetro"] .tabbar { border-radius: 32px; }
+html[data-stile="vetro"] .btn.primary { background: var(--accent); box-shadow: 0 10px 22px -12px rgba(46, 91, 255, .8); }
+html[data-stile="vetro"] .display { font-weight: 700; letter-spacing: -.03em; }
+/* Home Vetro: widget */
+.ve-data { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted); margin: 8px 0 2px; }
+.ve-tit { font: 700 32px/1.05 var(--sans); letter-spacing: -.03em; margin: 0; }
+.ve-wid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.ve-g { display: block; background: var(--surface); border: 1px solid var(--vetro-bordo, var(--line)); border-radius: 26px; padding: 14px 15px; color: var(--text); box-shadow: inset 0 1px 0 var(--hi), var(--shadow); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); min-width: 0; }
+.ve-w2 { grid-column: 1 / -1; display: grid; gap: 8px; }
+.ve-riga { display: flex; gap: 12px; align-items: flex-start; }
+.ve-riga svg.ic-u { width: 42px; height: 42px; }
+.ve-riga p { margin: 0; font: 650 16px/1.32 var(--sans); }
+.ve-sq { aspect-ratio: 1; display: grid; align-content: space-between; justify-items: start; }
+.ve-sq b { font-size: 15px; line-height: 1.2; }
+.ve-sq > svg.ic-u, .ve-sq .t-anello { width: 60px; height: 60px; }
+.ve-piu { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); }
+.ve-piu svg { width: 24px; height: 24px; }
+.ve-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 64px; }
+.ve-mini i { aspect-ratio: 1; border-radius: 9px; overflow: hidden; background: linear-gradient(160deg, #9AD0F5, #F6C9A3); }
+.ve-mini i.v1 { background: linear-gradient(160deg, #6E5BC7, #F08FB0); }
+.ve-mini i.v2 { background: linear-gradient(160deg, #4CC3B5, #2F6BB8); }
+.ve-mini i.v3 { background: linear-gradient(160deg, #FFC46B, #F58FAE); }
+.ve-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ve-scuro { background: rgba(20, 24, 60, .62); color: #FFFFFF; border-color: rgba(255, 255, 255, .22); }
+.ve-scuro .t-lab { color: rgba(255, 255, 255, .7); }
+.ve-scuro > svg { width: 44px; height: 44px; }
+.ve-sett { margin-bottom: 6px; }
+.ve-giorni { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 8px; text-align: center; }
+.ve-giorni a { display: grid; justify-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.ve-giorni a.oggi span { color: var(--text); }
+.ve-giorni svg.ic-u { width: 30px; height: 30px; }
+/* Svuotatesta: cerchio di vetro */
+html[data-stile="vetro"] .sfera { background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .5), rgba(140, 170, 255, .22) 60%, rgba(140, 170, 255, .1)); border: 1px solid rgba(255, 255, 255, .45); box-shadow: 0 0 0 16px rgba(255, 255, 255, .05), 0 0 0 34px rgba(255, 255, 255, .03), 0 0 60px rgba(140, 170, 255, .45); }
+
+/* =========================================================
+   AURORA (sempre scuro)
+   ========================================================= */
+html:root[data-stile="aurora"] {
+  --t-sfondo: radial-gradient(circle at 15% 8%, rgba(124, 86, 255, .55), transparent 46%), radial-gradient(circle at 92% 40%, rgba(0, 196, 205, .3), transparent 42%), radial-gradient(circle at 45% 100%, rgba(255, 105, 150, .38), transparent 48%), #0D0B1E;
+  --bg: #0D0B1E; --surface: rgba(255, 255, 255, .07); --surface-solid: #1B1838; --surface-2: rgba(255, 255, 255, .06); --surface-3: rgba(255, 255, 255, .13);
+  --text: #F1EEFF; --muted: #A9A3C9; --faint: #6C6690; --line: rgba(255, 255, 255, .1); --hi: rgba(255, 255, 255, .07);
+  --g1: #7C56FF; --g2: #B69CFF; --g3: #FF6996; --g4: #00C4CD; --accent: #B69CFF; --accent-2: #FF8FB1;
+  --grad: conic-gradient(from 200deg, #7C56FF, #00C4CD, #FF6996, #7C56FF);
+  --grad-soft: linear-gradient(135deg, rgba(124, 86, 255, .22), rgba(255, 105, 150, .14));
+  --calma: radial-gradient(circle at 20% 10%, rgba(124, 86, 255, .45), transparent 50%), radial-gradient(circle at 85% 80%, rgba(0, 196, 205, .25), transparent 50%), #0B0918;
+  --mattina: linear-gradient(135deg, #FFB37A 0%, #FF6996 100%);
+  --sera: linear-gradient(135deg, #7C56FF 0%, #2A1F6B 100%);
+  --serif: 'Instrument Serif', Georgia, serif; --sans: 'Manrope', system-ui, sans-serif;
+  --shadow: 0 14px 34px -16px rgba(0, 0, 0, .8);
+  color-scheme: dark;
+}
+html[data-stile="aurora"] .display, html[data-stile="aurora"] .sec-title { font-weight: 400; letter-spacing: 0; }
+html[data-stile="aurora"] .display { font-size: 40px; }
+html[data-stile="aurora"] .btn-tema { display: none; }
+html[data-stile="aurora"] .btn.primary { background: #B69CFF; color: #0D0B1E; box-shadow: 0 10px 26px -10px rgba(182, 156, 255, .7); }
+/* Home Aurora */
+.au-ciao { text-align: center; color: var(--muted); margin: 0; }
+.au-ciao em { font-style: normal; color: var(--text); }
+.au-orb { display: grid; place-items: center; margin: 12px 0 6px; }
+.au-orb svg.ic-u { width: 150px; height: 150px; filter: drop-shadow(0 0 30px rgba(255, 168, 120, .55)); animation: respiro 8s ease-in-out infinite; }
+.au-umore { text-align: center; font: 800 25px/1.15 var(--sans); margin: 0 0 4px; letter-spacing: -.01em; }
+.au-sub { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+.au-mese { display: grid; grid-template-columns: repeat(11, 1fr); gap: 7px; padding: 0 12px; margin-bottom: 20px; }
+.au-mese i { aspect-ratio: 1; border-radius: 50%; background: rgba(255, 255, 255, .12); }
+.au-mese i[style] { background: var(--pc); box-shadow: 0 0 8px var(--pc); }
+.au-mese i.oggi { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 1px; }
+.au-mese i.futuro { opacity: .35; }
+.au-riga { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.au-riga a { display: flex; justify-content: center; align-items: center; gap: 5px; padding: 12px 0; border-radius: 18px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); font-weight: 700; font-size: 14px; }
+.au-riga a:first-child { background: #B69CFF; color: #0D0B1E; border-color: transparent; }
+.au-riga svg { width: 16px; height: 16px; }
+.au-card { display: block; padding: 14px 16px; }
+.au-card p { margin: 4px 0 0; font-size: 15px; line-height: 1.4; }
+/* Svuotatesta: sfera viola */
+html[data-stile="aurora"] .sfera { background: radial-gradient(circle at 35% 30%, #CDBBFF, #7C56FF 55%, #3A2A8F); box-shadow: 0 0 60px rgba(124, 86, 255, .7), 0 0 0 20px rgba(124, 86, 255, .08); }
+
+/* ---------- sfondo dei temi: niente aloni dell'Attuale, ognuno il suo cielo ---------- */
+html[data-stile="cielo"] .atmosfera, html[data-stile="vetro"] .atmosfera, html[data-stile="aurora"] .atmosfera { background: var(--t-sfondo); }
+html[data-stile="cielo"] .atmosfera i, html[data-stile="vetro"] .atmosfera i, html[data-stile="aurora"] .atmosfera i { display: none; }
+html[data-stile="cielo"] body, html[data-stile="vetro"] body, html[data-stile="aurora"] body { background: var(--bg); }
+@media (prefers-reduced-motion: reduce) { .au-orb svg.ic-u { animation: none; } }
