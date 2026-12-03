@@ -588,3 +588,5 @@ html[data-theme="dark"]:not([data-stile="essenziale"]) .storia .anello > div { b
 .avatar-umore > span { background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--mc) 30%, #fff)); border-color: rgba(255, 255, 255, .9); }
 html[data-theme="dark"] .avatar-umore > span { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--mc) 45%, #1C2142), #1C2142); border-color: rgba(10, 12, 30, .9); }
 .avatar-umore svg.ic-u { width: 54px; height: 54px; }
+/* Il cielo (.atmosfera) non deve mai essere coperto dallo sfondo del body: nei temi con il cielo il body è trasparente */
+html[data-stile="cielo"] body:not(.zona-calma), html[data-stile="vetro"] body:not(.zona-calma), html[data-stile="aurora"] body:not(.zona-calma), html[data-stile="essenziale"] body:not(.zona-calma) { background: transparent; }

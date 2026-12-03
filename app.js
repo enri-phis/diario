@@ -2304,7 +2304,13 @@ function registraPWA() {
   const l = document.createElement('link');
   l.rel = 'manifest'; l.href = 'manifest.webmanifest';
   document.head.appendChild(l);
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator) {
+    // quando arriva una versione nuova dell'app, ricarica una volta da sola (solo se ce n'era già una attiva)
+    const cera = !!navigator.serviceWorker.controller;
+    let ricaricata = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (cera && !ricaricata) { ricaricata = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').catch(() => { });
+  }
 }
 let nascostoDa = 0;
 document.addEventListener('visibilitychange', () => {
