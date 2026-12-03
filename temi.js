@@ -11,25 +11,26 @@ function datiHome() {
   const saluto = h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
   const ieri = spostaGiorni(oggi, -1);
   // la frase: ieri, o l'ultimo giorno scritto prima di oggi
-  const giornoFrase = S.entries.some(e => e.date === ieri) ? ieri : (vociOrdinate().find(e => e.date < oggi) || {}).date || null;
-  const vociF = giornoFrase ? vociDelGiorno(giornoFrase) : [];
+  const scritte = d => vociDelGiorno(d).filter(e => !soloUmore(e)); // le pagine vere, senza i check-in veloci
+  const giornoFrase = pagine().some(e => e.date === ieri) ? ieri : (vociOrdinate().find(e => e.date < oggi) || {}).date || null;
+  const vociF = giornoFrase ? scritte(giornoFrase) : [];
   const fr = vociF.length ? fraseGiorno(vociF) : null;
-  const umoreGiorno = voci => { const u = media(voci.map(umoreVoce).filter(x => x != null)); return u != null ? umoreDi(u) : null; };
+  const umoreGiorno = umoreDelGiorno;
   const etichettaF = !giornoFrase ? '' : giornoFrase === ieri ? 'Ieri, in una frase' : `${cap(fmtData(giornoFrase))}, in una frase`;
   const sett = [];
   for (let i = 6; i >= 0; i--) {
-    const d = spostaGiorni(oggi, -i), voci = vociDelGiorno(d);
-    sett.push({ d, lettera: GIORNI[parseDate(d).getDay()][0].toUpperCase(), u: umoreGiorno(voci), voci, oggi: i === 0 });
+    const d = spostaGiorni(oggi, -i);
+    sett.push({ d, lettera: GIORNI[parseDate(d).getDay()][0].toUpperCase(), u: umoreGiorno(vociDelGiorno(d)), voci: scritte(d), oggi: i === 0 });
   }
-  const vociOggi = vociDelGiorno(oggi);
+  const vociOggi = scritte(oggi);
   const ultima = vociOrdinate()[0] || null;
   const vociUltimo = ultima ? vociDelGiorno(ultima.date) : [];
-  const pagMese = S.entries.filter(e => e.date.startsWith(oggi.slice(0, 7))).length;
+  const pagMese = pagine().filter(e => e.date.startsWith(oggi.slice(0, 7))).length;
   return {
     oggi, now, h, saluto, sera: h >= 17 || h < 4,
     nome: imp.nome ? `, <em>${esc(imp.nome)}</em>` : '',
     giornoFrase, vociF, fr, umF: umoreGiorno(vociF), etichettaF,
-    sett, vociOggi, umOggi: umoreGiorno(vociOggi), ultima, vociUltimo, umUltimo: umoreGiorno(vociUltimo),
+    sett, vociOggi, umOggi: umoreGiorno(vociDelGiorno(oggi)), ultima, vociUltimo, umUltimo: umoreGiorno(vociUltimo),
     st5: statoCinque(S.journal.get(oggi)), serie: serieCinque(), pagMese,
     conFoto: vociOrdinate().filter(e => e.photos && e.photos.length).slice(0, 4),
     nSv: S.dumps.length, ricordi: ricordiDi(oggi),
@@ -360,14 +361,22 @@ document.addEventListener('DOMContentLoaded', () => new MutationObserver(ms => {
 const FASI_LUCE = { alba: ['🌅', 'alba'], giorno: ['☀️', 'giorno'], tramonto: ['🌇', 'tramonto'], notte: ['🌙', 'notte'] };
 function htmlOrologio() {
   const d = new Date(), f = faseOra();
-  return `<span class="lu-ora" data-orologio>${FASI_LUCE[f][0]} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${FASI_LUCE[f][1]}</span>`;
+  const fisso = imp.luceFase && imp.luceFase !== 'auto';
+  return `<button class="lu-ora" data-orologio aria-label="Cambia il cielo">${FASI_LUCE[f][0]} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${FASI_LUCE[f][1]}${fisso ? ' · fisso' : ''}</button>`;
+}
+/** Toccando l'ora: Automatico → Alba → Giorno → Tramonto → Notte → Automatico */
+const FASI_SCELTA = ['auto', 'alba', 'giorno', 'tramonto', 'notte'];
+function cambiaFaseLuce() {
+  const i = FASI_SCELTA.indexOf(imp.luceFase || 'auto');
+  imp.luceFase = FASI_SCELTA[(i + 1) % FASI_SCELTA.length];
+  salvaImp(); applicaTema();
+  const o = $('[data-orologio]'); if (o) o.outerHTML = htmlOrologio();
+  toast(imp.luceFase === 'auto' ? 'Cielo automatico: cambia con l’ora' : `Cielo fisso: ${imp.luceFase}`);
 }
 function homeLuce(el, D) {
   // Tutto al centro: ora piccola in alto, icona grande (umore di oggi) che galleggia e salta, saluto, tre pulsanti.
   // La frase di ieri va in fondo, e solo se ieri hai scritto.
-  // l'umore di oggi: quello del check-in veloce se c'è, altrimenti la media delle pagine di oggi
-  const ck = typeof checkinDiOggi === 'function' ? checkinDiOggi() : null;
-  const umOggi = ck && ck.mood ? UMORI[ck.mood - 1] : D.umOggi;
+  const umOggi = D.umOggi; // check-in veloce se c'è, altrimenti la media delle pagine di oggi
   const u = umOggi || D.umUltimo || UMORI[3];
   const ieri = spostaGiorni(D.oggi, -1);
   const sotto = umOggi ? `Oggi: ${umOggi.l.toLowerCase()}` : 'Com’è oggi? Scegli qui sotto';
@@ -390,10 +399,19 @@ function homeLuce(el, D) {
   ${_ricordi(D)}
   ${D.fr && D.giornoFrase === ieri ? `<a class="ve-g lu-ieri" href="#voce/${D.vociF[0].id}"><small class="t-lab">Ieri, in una frase</small><div class="ve-riga">${iconaUmore(D.umF, '')}<p>${esc(D.fr.frase)}</p></div></a>` : ''}`;
   idrataFoto(el);
+  // movimento fatto in JS (Web Animations): funziona anche con "Riduci movimento" attivo sull'iPhone
+  const ic = $('.lu-icona svg', el);
+  const galla = ic && ic.animate ? ic.animate([{ transform: 'translateY(0) rotate(0)' }, { transform: 'translateY(-8px) rotate(-4deg)' }, { transform: 'translateY(0) rotate(0)' }],
+    { duration: 5000, iterations: Infinity, easing: 'ease-in-out' }) : null;
   el.addEventListener('click', ev => {
+    if (ev.target.closest('[data-orologio]')) { cambiaFaseLuce(); return; }
     const b = ev.target.closest('[data-lu-icona]');
-    if (!b) return;
-    b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
+    if (!b || !ic || !ic.animate) return;
+    if (galla) galla.pause();
+    const s = ic.animate([{ transform: 'scale(1)' }, { transform: 'translateY(-22px) scale(1.18) rotate(8deg)', offset: .35 }, { transform: 'translateY(0) scale(.9, 1.08) rotate(-5deg)', offset: .65 }, { transform: 'scale(1)' }],
+      { duration: 750, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
+    s.onfinish = () => galla && galla.play();
+    if (navigator.vibrate) navigator.vibrate(12);
   });
   const t = setInterval(() => { const o = $('[data-orologio]', el); if (o) o.outerHTML = htmlOrologio(); if (faseOra() !== document.documentElement.getAttribute('data-luce')) applicaTema(); }, 30000);
   alUscita(() => clearInterval(t));

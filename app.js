@@ -98,7 +98,10 @@ function stileAttivo() {
   if (imp.stileSera && ok(imp.stileSera)) { const h = new Date().getHours(); if (h >= 20 || h < 5) return imp.stileSera; }
   return base;
 }
-const faseOra = (h = new Date().getHours()) => h < 6 ? 'notte' : h < 9 ? 'alba' : h < 17 ? 'giorno' : h < 20 ? 'tramonto' : 'notte';
+/** Fase del cielo di Luce: quella fissata in Impostazioni, oppure dall'ora */
+function faseFissa() { try { return imp.luceFase && imp.luceFase !== 'auto' ? imp.luceFase : null; } catch { return null; } }
+const faseOra = (h) => h == null && faseFissa() ? faseFissa() : faseDaOra(h == null ? new Date().getHours() : h);
+const faseDaOra = h => h < 6 ? 'notte' : h < 9 ? 'alba' : h < 17 ? 'giorno' : h < 20 ? 'tramonto' : 'notte';
 const attrStile = st => st === 'luce' ? 'vetro' : st; // Luce usa l'aspetto di Vetro più il cielo dell'ora
 const notteLuce = () => stileAttivo() === 'luce' && faseOra() === 'notte';
 const setIcone = () => (STILI.find(s => s.k === stileAttivo()) || {}).icone;
@@ -358,8 +361,18 @@ function indietro(fallback) {
 }
 
 /* ---------- dati derivati ---------- */
-function vociOrdinate() {
-  return [...S.entries].sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')) || (b.created || 0) - (a.created || 0));
+/** Check-in veloce senza testo né foto: conta per l'umore del giorno, ma non è una pagina del Diario */
+const soloUmore = e => !!e.rapida && !(e.text || '').trim() && !(e.title || '').trim() && !(e.photos && e.photos.length);
+const pagine = () => S.entries.filter(e => !soloUmore(e));
+function vociOrdinate(tutte = false) {
+  return (tutte ? [...S.entries] : pagine()).sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')) || (b.created || 0) - (a.created || 0));
+}
+/** L'umore di un giorno: quello del check-in veloce se c'è, altrimenti la media delle pagine */
+function umoreDelGiorno(voci) {
+  const ck = voci.find(e => e.rapida && e.mood);
+  if (ck) return umoreDi(ck.mood);
+  const u = media(voci.map(umoreVoce).filter(x => x != null));
+  return u != null ? umoreDi(u) : null;
 }
 function vociDelGiorno(d) {
   return S.entries.filter(e => e.date === d).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
@@ -390,7 +403,7 @@ function recordCinque() {
 function ricordiDi(data) {
   const out = [], d = parseDate(data);
   const per = new Map();
-  for (const e of S.entries) { if (!per.has(e.date)) per.set(e.date, []); per.get(e.date).push(e); }
+  for (const e of pagine()) { if (!per.has(e.date)) per.set(e.date, []); per.get(e.date).push(e); }
   for (let y = 1; y <= 20; y++) {
     const t = new Date(d); t.setFullYear(d.getFullYear() - y);
     const k = isoDate(t);
@@ -409,8 +422,8 @@ function ricordiDi(data) {
 function htmlStorie(ricordi) {
   return `<div class="storie">${ricordi.map(r => {
     const e = r.voci.find(v => v.photos && v.photos.length) || r.voci[0];
-    const m = umoreDi(e.mood);
-    return `<a class="storia" href="#voce/${e.id}"><div class="anello"><div>${e.photos && e.photos.length ? `<img data-foto="${e.photos[0]}" alt="">` : iconaUmore(m, '📖')}</div></div>${r.etichetta}</a>`;
+    const m = umoreDi(umoreVoce(e)) || UMORI[2]; // umore scritto, o stimato dal testo
+    return `<a class="storia" href="#voce/${e.id}" style="--mc:${m.c}"><div class="anello"><div>${e.photos && e.photos.length ? `<img data-foto="${e.photos[0]}" alt="">` : iconaUmore(m, '📖')}</div></div><span class="storia-et">${r.etichetta}</span></a>`;
   }).join('')}</div>`;
 }
 function htmlCarosello(ids, tipo = 'full') {
@@ -653,9 +666,9 @@ function htmlCalendario() {
     const futuro = k > oggi;
     if (!lista.length) { celle += `<a class="cal-g libero ${futuro ? 'futuro' : ''} ${k === oggi ? 'oggi' : ''}" href="#nuova/${k}" aria-label="Scrivi il ${g} ${MESI[m - 1]}"><b>${g}</b></a>`; continue; }
     const conFoto = lista.find(e => e.photos && e.photos.length);
-    const um = media(lista.map(umoreVoce).filter(x => x != null));
-    const u = umoreDi(um);
-    celle += `<a class="cal-g pieno ${conFoto ? 'foto' : ''} ${k === oggi ? 'oggi' : ''}" href="#voce/${(conFoto || lista[0]).id}" style="--mc:${u ? u.c : '#C9A7EB'}" title="${esc(lista[0].title || cap(fmtData(k)))}">
+    const u = umoreDelGiorno(lista);
+    const scritte = lista.filter(e => !soloUmore(e));
+    celle += `<a class="cal-g pieno ${conFoto ? 'foto' : ''} ${k === oggi ? 'oggi' : ''}" href="${scritte.length ? '#voce/' + (conFoto || scritte[0]).id : '#nuova/' + k}" style="--mc:${u ? u.c : '#C9A7EB'}" title="${esc(lista[0].title || cap(fmtData(k)))}">
       ${conFoto ? `<img data-foto="${conFoto.photos[0]}" alt="">` : ''}<b>${g}</b>${lista.length > 1 ? `<span class="cal-n">${lista.length}</span>` : ''}${u ? `<span class="cal-emo">${iconaUmore(u)}</span>` : ''}</a>`;
   }
   return `<div class="cal-testa"><button class="icon-btn" data-mese="${prec}" ${prec < primo ? 'disabled' : ''} aria-label="Mese prima">${ICON.indietro}</button>
@@ -675,7 +688,7 @@ function filtraVoci() {
 function disegnaLista() {
   const box = $('#lista');
   if (!box) return;
-  if (!S.entries.length && diarioStato.vista !== 'calendario') {
+  if (!pagine().length && diarioStato.vista !== 'calendario') {
     box.innerHTML = `<div class="empty"><div class="big">📖</div><h3>Il tuo diario è ancora bianco</h3><p>Racconta com’è andata oggi: un momento bello, uno difficile, una foto. Le pagine compariranno qui, e nel calendario vedrai il mese riempirsi.</p><a class="btn primary" href="#nuova" style="margin-top:14px">Scrivi la prima pagina</a></div>`;
     return;
   }
@@ -705,16 +718,19 @@ const vistaIniziale = () => ls.get(chiaveVista(), ['cielo', 'vetro', 'luce'].inc
 function viewDiario(el) {
   if (!diarioStato.vistaForzata) diarioStato.vista = vistaIniziale();
   diarioStato.vistaForzata = false;
-  const voci = S.entries;
+  const voci = pagine();
   const nFoto = voci.reduce((s, e) => s + (e.photos ? e.photos.length : 0), 0);
   const nGiorni = new Set(voci.map(e => e.date)).size;
   const iniz = ((imp.nome || 'D').trim()[0] || 'D').toUpperCase();
+  // nei temi con le faccine, al posto dell'iniziale c'è l'umore di oggi (o dell'ultimo giorno scritto)
+  const umAvOggi = setIcone() ? umoreDelGiorno(vociDelGiorno(oggiISO())) : null;
+  const umAv = !setIcone() ? null : umAvOggi || (voci.length ? umoreDelGiorno(vociDelGiorno(vociOrdinate()[0].date)) : null);
   const ricordi = ricordiDi(oggiISO());
   diarioStato.quante = 20;
   el.innerHTML = `
   <header class="top"><div><p class="eyebrow">Il mio</p><h1 class="display">Diario</h1></div>
     <div class="top-actions"><button class="icon-btn" data-az="cerca" aria-label="Cerca">${ICON.cerca}</button><a class="icon-btn" href="#sogni" aria-label="Diario dei sogni">${ICON.sogni}</a>${btnTema()}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div></header>
-  <section class="profilo"><div class="avatar"><span>${esc(iniz)}</span></div>
+  <section class="profilo"><div class="avatar ${umAv ? 'avatar-umore' : ''}" ${umAv ? `style="--mc:${umAv.c}" title="Il tuo umore di ${umAvOggi ? 'oggi' : 'l’ultimo giorno scritto'}"` : ''}><span>${umAv ? iconaUmore(umAv) : esc(iniz)}</span></div>
     <div class="profilo-num"><div><b>${voci.length}</b><span>voci</span></div><div><b>${nFoto}</b><span>foto</span></div><div><b>${nGiorni}</b><span>giorni</span></div></div></section>
   <div class="cerca ${diarioStato.cerca ? '' : 'hidden'}"><input type="search" id="q" placeholder="Cerca tra i tuoi ricordi…" value="${esc(diarioStato.q)}">
     <div class="chips small">${EMOZIONI.map(em => `<button class="chip ${diarioStato.emo === em.k ? 'on' : ''}" data-emo="${em.k}" style="--cc:${em.c}">${em.e} ${em.l}</button>`).join('')}</div></div>
@@ -2175,6 +2191,8 @@ function viewImpostazioni(el) {
     ${STILI.map(s => `<button class="tema-opz ${(imp.stile || 'attuale') === s.k ? 'on' : ''}" data-stile="${s.k}"><span class="tema-sw">${s.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span><span class="vi-txt"><b>${s.l}</b><small>${s.d}</small></span><span class="tema-fac">${s.icone ? [1, 3, 5].map(v => `<svg viewBox="0 0 40 40"><use href="#${s.icone}-${v}"/></svg>`).join('') : '🙂'}</span></button>`).join('')}
     <label class="voce-imp tema-sera"><span class="vi-ico">🌙</span><span class="vi-txt"><b>La sera, cambia da solo</b><small>Dalle 20 alle 5 usa un altro tema</small></span>
       <select id="imp-stile-sera"><option value="">No</option>${STILI.map(s => `<option value="${s.k}" ${imp.stileSera === s.k ? 'selected' : ''}>${s.l}</option>`).join('')}</select></label>
+    <label class="voce-imp"><span class="vi-ico">🌅</span><span class="vi-txt"><b>Cielo di Luce</b><small>Automatico cambia con l’ora; puoi anche fissarlo (o tocca l’ora nella Home)</small></span>
+      <select id="imp-luce-fase">${[['auto', 'Automatico'], ['alba', 'Alba'], ['giorno', 'Giorno'], ['tramonto', 'Tramonto'], ['notte', 'Notte']].map(([k, l]) => `<option value="${k}" ${(imp.luceFase || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
   </div></div>
   <div class="gruppo"><h3>Aspetto</h3><div class="card">
     <div class="voce-imp"><span class="vi-ico">🌗</span><span class="vi-txt"><b>Chiaro o scuro</b><small>Auto = come il sistema${stileAttivo() === 'aurora' ? ' · Aurora è sempre scuro' : ''}</small></span><div class="seg-mini">${[['auto', 'Auto'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, l]) => `<button data-tema="${k}" class="${imp.tema === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
@@ -2216,6 +2234,7 @@ function viewImpostazioni(el) {
   nome.addEventListener('input', debounce(() => { imp.nome = nome.value.trim(); syncSegnaImpostazioni(); }, 400));
   $('#imp-file', el).addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importaBackup(f); ev.target.value = ''; });
   $('#imp-stile-sera', el).addEventListener('change', ev => { imp.stileSera = ev.target.value; salvaImp(); applicaTema(); });
+  $('#imp-luce-fase', el).addEventListener('change', ev => { imp.luceFase = ev.target.value; salvaImp(); applicaTema(); });
   el.addEventListener('click', async ev => {
     const t = ev.target.closest('[data-az],[data-tema],[data-palette],[data-stile]');
     if (!t) return;
