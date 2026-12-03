@@ -209,7 +209,7 @@ function applicaTema() {
   const sfondo = (getComputedStyle(r).getPropertyValue('--bg') || '').trim();
   const col = st === 'luce' ? CIELO_BARRA[faseOra()] : sfondo || (temaEffettivo() === 'dark' ? '#0B0A12' : '#FBF7F3');
   $$('meta[name="theme-color"]').forEach(m => { m.setAttribute('content', col); m.removeAttribute('media'); });
-  r.style.backgroundColor = col;
+  r.style.backgroundColor = ''; // NON colorare <html>: lo sfondo del body smetterebbe di passare alla tela e coprirebbe il cielo sfumato (.atmosfera)
   $$('.btn-tema').forEach(b => { b.outerHTML = btnTema(b.classList.contains('glass')); });
 }
 function btnTema(vetro) {
