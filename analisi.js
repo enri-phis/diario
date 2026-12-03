@@ -411,3 +411,14 @@ function etichettaUmore(voci) {
   if (pos && neg) return `${EMO_MAP[pos].l}, un po’ di ${nome(neg)}`;
   return EMO_MAP[pos || neg].l;
 }
+
+/** La frase di una singola pagina (ricalcolata solo se la pagina cambia) */
+const _memoFrase = new Map();
+function fraseVoce(e) {
+  const k = (e.updated || e.created || 0) + ':' + (e.text || '').length + ':' + (e.title || '');
+  const m = _memoFrase.get(e.id);
+  if (m && m.k === k) return m.r;
+  const r = fraseGiorno([e]) || { frase: '', umore: null, emozioni: [] };
+  _memoFrase.set(e.id, { k, r });
+  return r;
+}

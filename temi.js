@@ -133,8 +133,172 @@ function homeTema(el, st) {
   else homeCielo(el, D);
   idrataFoto(el);
   el.addEventListener('click', async ev => {
-    if (ev.target.closest('[data-vai-cal]')) { diarioStato.vista = 'calendario'; diarioStato.mese = D.oggi.slice(0, 7); ls.set('diario.vista', 'calendario'); }
+    if (ev.target.closest('[data-vai-cal]')) { diarioStato.vista = 'calendario'; diarioStato.vistaForzata = true; diarioStato.mese = D.oggi.slice(0, 7); ls.set(chiaveVista(), 'calendario'); }
     const bk = ev.target.closest('[data-backup-gesto]');
     if (bk) { const r = await backupInCartella(true); toast(r === 'ok' ? 'Backup salvato su iCloud ✓' : 'Permesso non concesso'); if (r === 'ok') bk.remove(); }
   });
+}
+
+/* =========================================================
+   Diario — Cielo: il feed come linea del tempo
+   ========================================================= */
+function htmlLineaTempo(e) {
+  const d = parseDate(e.date), m = umoreDi(umoreVoce(e)), fr = fraseVoce(e);
+  const foto = e.photos && e.photos[0];
+  const testo = fr && fr.frase ? fr.frase : (e.text || '').slice(0, 140);
+  return `<a class="tl-v" href="#voce/${e.id}"><div class="tl-d"><b>${d.getDate()}</b><small>${MESI[d.getMonth()].slice(0, 3)}</small></div>
+    <div class="card tl-c">${foto ? `<div class="tl-ft"><img data-foto="${foto}" alt="">${e.photos.length > 1 ? `<span class="tile-multi">${ICON.multi}</span>` : ''}</div>` : ''}
+      <div class="tl-t">${iconaUmore(m, '')}<div>${e.title ? `<b>${esc(e.title)}</b>` : ''}<p>${esc(testo)}</p></div></div></div></a>`;
+}
+
+/* =========================================================
+   Aurora: ogni pagina si apre come una storia a schermo intero
+   (tocco a destra = foto dopo / pagina dopo, a sinistra = prima)
+   ========================================================= */
+const voceClassica = new Set();
+const vuoleStoria = id => stileAttivo() === 'aurora' && !voceClassica.has(id);
+function voceStoria(el, e) {
+  const lista = vociOrdinate(), idx = lista.findIndex(x => x.id === e.id);
+  const foto = e.photos || [], n = Math.max(1, foto.length);
+  const m = umoreDi(umoreVoce(e)), fr = fraseVoce(e);
+  const meta = [e.time, e.place].filter(Boolean).map(esc).join(' · ');
+  el.innerHTML = `<div class="st-voce" style="--mc:${COLORI_AURORA[m ? m.v : 3]}">
+    ${foto.map((f, k) => `<img class="st-foto ${k ? '' : 'on'}" data-foto="${f}" data-tipo="full" alt="">`).join('')}
+    ${foto.length ? '' : `<div class="st-forma">${iconaUmore(m, '')}</div>`}
+    <div class="st-ombra"></div>
+    <div class="st-su"><div class="st-prog">${Array.from({ length: n }, (_, k) => `<i class="${k === 0 ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="st-testa">${iconaUmore(m, '')}<div><b>${esc(cap(fmtData(e.date)))}</b>${meta ? `<small>${meta}</small>` : ''}</div>
+        <button class="icon-btn flat" data-az="chiudi" aria-label="Chiudi">${ICON.chiudi}</button></div></div>
+    <div class="st-tocchi"><button data-az="prec" aria-label="Indietro"></button><button data-az="succ" aria-label="Avanti"></button></div>
+    <div class="st-giu">
+      ${fr && fr.frase && (e.text || '').length > 60 ? `<small class="t-lab">In una frase</small><p class="st-frase">${esc(fr.frase)}</p>` : ''}
+      ${e.title ? `<h2 class="st-tit">${esc(e.title)}</h2>` : ''}
+      ${e.text ? `<p class="st-testo">${esc(e.text)}</p>` : ''}
+      ${htmlMomenti(e)}${htmlChipsEmo(e.emotions || [])}
+      <div class="st-azioni"><button class="icon-btn flat fav ${e.fav ? 'on' : ''}" data-az="fav" data-fav="${e.id}" aria-label="Preferito">${ICON.cuore}</button>
+        <a class="icon-btn flat" href="#modifica/${e.id}" aria-label="Modifica">${ICON.modifica}</a>
+        <button class="st-tutta" data-az="classica">Pagina intera</button></div>
+    </div></div>`;
+  idrataFoto(el);
+  let i = 0;
+  const mostra = k => {
+    i = k;
+    $$('.st-foto', el).forEach((im, j) => im.classList.toggle('on', j === k));
+    $$('.st-prog i', el).forEach((p, j) => p.classList.toggle('on', j <= k));
+  };
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-az]');
+    if (!b) return;
+    const az = b.dataset.az;
+    if (az === 'chiudi') return indietro('#diario');
+    if (az === 'fav') return toggleFav(e.id);
+    if (az === 'classica') { voceClassica.add(e.id); return route(); }
+    if (az === 'succ') {
+      if (i < n - 1) return mostra(i + 1);
+      const dopo = lista[idx + 1];
+      if (dopo) location.replace('#voce/' + dopo.id); else indietro('#diario');
+      return;
+    }
+    if (az === 'prec') {
+      if (i > 0) return mostra(i - 1);
+      const prima = lista[idx - 1];
+      if (prima) location.replace('#voce/' + prima.id);
+    }
+  });
+}
+
+/* =========================================================
+   Svuotatesta: la tensione nel tema (Cielo = nuvole) e la sfera che fa respirare
+   ========================================================= */
+function decoraTensione(el) {
+  const st = stileAttivo(), box = $('.tensione', el), r = $('#tr', el);
+  if (!box || !r || st === 'attuale') return;
+  if (st === 'cielo') {
+    const h3 = $('h3', box);
+    if (h3 && /tensione senti adesso/i.test(h3.textContent)) h3.textContent = 'Quante nuvole hai in testa?';
+    box.insertAdjacentHTML('beforeend', `<div class="t-nuvole" aria-hidden="true">${'<svg viewBox="8 18 24 16"><use href="#nuvola"/></svg>'.repeat(10)}</div>`);
+    const aggiorna = () => $$('.t-nuvole svg', box).forEach((s, k) => s.classList.toggle('on', k < +r.value));
+    r.addEventListener('input', aggiorna);
+    aggiorna();
+  }
+  const sfera = $('.sfera', el), btnR = $('[data-az="respira"]', el);
+  if (sfera && btnR) {
+    sfera.setAttribute('role', 'button'); sfera.tabIndex = 0;
+    sfera.setAttribute('aria-label', 'Respira un minuto');
+    sfera.addEventListener('click', () => btnR.click());
+    sfera.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); btnR.click(); } });
+  }
+}
+
+/* =========================================================
+   5 minuti: Cielo = arco del sole, Vetro = schede Mattina / Sera,
+   Aurora = una domanda alla volta
+   ========================================================= */
+function decoraCinque(el, data, seraPrima) {
+  const st = stileAttivo();
+  const cM = $('.cinque-card.mattina', el), cS = $('.cinque-card.sera', el), spunto = $('.spunto', el);
+  if (st === 'attuale' || !cM || !cS || !spunto) return;
+  if (st === 'cielo') {
+    const ora = new Date(), oggi = data === oggiISO();
+    const t = oggi ? Math.max(0, Math.min(1, (ora.getHours() + ora.getMinutes() / 60 - 6) / 16)) : 1;
+    const x = (1 - t) * (1 - t) * 8 + 2 * (1 - t) * t * 116 + t * t * 224;
+    const y = (1 - t) * (1 - t) * 88 + 2 * (1 - t) * t * -28 + t * t * 88;
+    const s5 = statoCinque(S.journal.get(data));
+    const notte = oggi && (ora.getHours() >= 22 || ora.getHours() < 6);
+    spunto.insertAdjacentHTML('beforebegin', `<div class="t-arco" aria-hidden="true"><svg viewBox="0 0 232 96">
+      <path d="M8 88Q116 -28 224 88" class="t-arco-via"/><path d="M0 88H232" class="t-arco-orizz"/>
+      ${notte ? '' : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14" fill="#FFD36B" opacity=".3"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="url(#gsole)"/>`}</svg>
+      <div><span>Mattina ${s5.mattina ? '✓' : '·'}</span><span>${notte ? 'Notte' : 'Sera'} ${s5.sera ? '✓' : '·'}</span></div></div>`);
+  }
+  if (st === 'vetro') {
+    const seg = document.createElement('div');
+    seg.className = 't-seg';
+    seg.innerHTML = '<button data-parte="mattina">☀️ Mattina</button><button data-parte="sera">🌙 Sera</button>';
+    spunto.after(seg);
+    const scegli = parte => {
+      const on = parte === 'mattina' ? cM : cS, off = parte === 'mattina' ? cS : cM;
+      seg.after(on);
+      on.classList.remove('t-nascosta'); off.classList.add('t-nascosta');
+      $$('[data-parte]', seg).forEach(b => b.classList.toggle('on', b.dataset.parte === parte));
+    };
+    seg.addEventListener('click', ev => { const b = ev.target.closest('[data-parte]'); if (b) scegli(b.dataset.parte); });
+    scegli(seraPrima ? 'sera' : 'mattina');
+  }
+  if (st === 'aurora') [cM, cS].forEach(aPassi);
+}
+/** Aurora: le domande di una scheda una alla volta, con Indietro / Avanti */
+function aPassi(card) {
+  const corpo = $('.cc-corpo', card);
+  if (!corpo) return;
+  card.classList.add('t-passi');
+  const nav = document.createElement('div');
+  nav.className = 't-passi-nav';
+  nav.innerHTML = '<button data-passo="-1">Indietro</button><div class="t-punti"></div><button data-passo="1">Avanti</button>';
+  corpo.after(nav);
+  let i = 0;
+  const passi = () => [...corpo.children].filter(c => !c.classList.contains('hidden'));
+  const mostra = () => {
+    const p = passi();
+    i = Math.max(0, Math.min(i, p.length - 1));
+    p.forEach((c, k) => c.classList.toggle('t-ora', k === i));
+    $('.t-punti', nav).innerHTML = p.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+    nav.querySelector('[data-passo="-1"]').disabled = i === 0;
+    nav.querySelector('[data-passo="1"]').textContent = i === p.length - 1 ? 'Vedi tutto' : 'Avanti';
+  };
+  nav.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-passo]');
+    if (!b) return;
+    if (card.classList.contains('t-tutto')) { card.classList.remove('t-tutto'); i = 0; return mostra(); }
+    const p = passi();
+    if (+b.dataset.passo > 0 && i === p.length - 1) {
+      card.classList.add('t-tutto');
+      nav.querySelector('[data-passo="1"]').textContent = 'Una alla volta';
+      return;
+    }
+    i += +b.dataset.passo;
+    mostra();
+    const f = $('.t-ora input, .t-ora textarea', corpo);
+    if (f && matchMedia('(hover: hover)').matches) f.focus();
+  });
+  mostra();
 }

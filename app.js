@@ -441,7 +441,7 @@ function htmlPost(e) {
       <div class="post-meta"><b>${esc(cap(fmtData(e.date)))}</b><small>${meta || (m ? m.l : '')}</small></div>
       <button class="icon-btn flat fav ${e.fav ? 'on' : ''}" data-az="fav" aria-label="Preferito">${ICON.cuore}</button></header>
     ${foto.length ? htmlCarosello(foto, 'full') : ''}
-    <div class="post-body">${e.title ? `<h3 class="post-title">${esc(e.title)}</h3>` : ''}${e.text ? `<p class="post-text clamp">${esc(e.text)}</p>` : ''}${htmlMomenti(e)}${htmlChipsEmo(e.emotions || [])}</div>
+    <div class="post-body">${e.title ? `<h3 class="post-title">${esc(e.title)}</h3>` : ''}${(e.text || '').length > 160 ? `<p class="post-frase">${esc(fraseVoce(e).frase)}</p>` : ''}${e.text ? `<p class="post-text clamp">${esc(e.text)}</p>` : ''}${htmlMomenti(e)}${htmlChipsEmo(e.emotions || [])}</div>
   </article>`;
 }
 function htmlTile(e) {
@@ -607,7 +607,7 @@ function viewOggi(el) {
   ${htmlRicordoCard(ricordi)}`;
   idrataFoto(el);
   el.addEventListener('click', async ev => {
-    if (ev.target.closest('[data-vai-cal]')) { diarioStato.vista = 'calendario'; diarioStato.mese = oggi.slice(0, 7); ls.set('diario.vista', 'calendario'); }
+    if (ev.target.closest('[data-vai-cal]')) { diarioStato.vista = 'calendario'; diarioStato.vistaForzata = true; diarioStato.mese = oggi.slice(0, 7); ls.set(chiaveVista(), 'calendario'); }
     const bk = ev.target.closest('[data-backup-gesto]');
     if (bk) { const r = await backupInCartella(true); toast(r === 'ok' ? 'Backup salvato su iCloud ✓' : 'Permesso non concesso'); if (r === 'ok') bk.remove(); }
   });
@@ -672,19 +672,25 @@ function disegnaLista() {
   if (diarioStato.vista === 'griglia') {
     box.innerHTML = `<div class="griglia">${mostra.map(htmlTile).join('')}</div>`;
   } else {
+    const linea = stileAttivo() === 'cielo' && typeof htmlLineaTempo === 'function'; // Cielo: il feed è una linea del tempo
     let h = '', mese = '';
     for (const e of mostra) {
       const m = e.date.slice(0, 7);
       if (m !== mese) { mese = m; h += `<div class="mese-sep">${cap(MESI[+m.slice(5) - 1])} ${m.slice(0, 4)}</div>`; }
-      h += htmlPost(e);
+      h += linea ? htmlLineaTempo(e) : htmlPost(e);
     }
-    box.innerHTML = h;
+    box.innerHTML = linea ? `<div class="linea-tempo">${h}</div>` : h;
   }
   if (voci.length > mostra.length) box.insertAdjacentHTML('beforeend', `<div class="altre"><button class="btn ghost sm" data-az="altre">Mostra altre (${voci.length - mostra.length})</button></div>`);
   idrataFoto(box);
   attivaCaroselli(box);
 }
+/** la vista del Diario si ricorda per tema: Cielo e Vetro partono dalla griglia, come Instagram */
+const chiaveVista = () => 'diario.vista' + (stileAttivo() === 'attuale' ? '' : '.' + stileAttivo());
+const vistaIniziale = () => ls.get(chiaveVista(), ['cielo', 'vetro'].includes(stileAttivo()) ? 'griglia' : 'feed');
 function viewDiario(el) {
+  if (!diarioStato.vistaForzata) diarioStato.vista = vistaIniziale();
+  diarioStato.vistaForzata = false;
   const voci = S.entries;
   const nFoto = voci.reduce((s, e) => s + (e.photos ? e.photos.length : 0), 0);
   const nGiorni = new Set(voci.map(e => e.date)).size;
@@ -716,7 +722,7 @@ function viewDiario(el) {
       return;
     }
     if (b && b.dataset.vista) {
-      diarioStato.vista = b.dataset.vista; ls.set('diario.vista', diarioStato.vista);
+      diarioStato.vista = b.dataset.vista; ls.set(chiaveVista(), diarioStato.vista);
       $$('[data-vista]', el).forEach(x => x.classList.toggle('on', x === b));
       disegnaLista(); return;
     }
@@ -736,7 +742,9 @@ function viewDiario(el) {
 function viewVoce(el, id) {
   const e = S.entries.find(x => x.id === id);
   if (!e) { el.innerHTML = `<div class="empty"><div class="big">🍃</div><h3>Questa voce non c’è più</h3><a class="btn ghost" href="#diario" style="margin-top:14px">Torna al diario</a></div>`; return; }
+  if (typeof vuoleStoria === 'function' && vuoleStoria(id)) return voceStoria(el, e); // Aurora: la pagina come una storia
   const m = umoreDi(e.mood);
+  const fr = (e.text || '').length > 60 ? fraseVoce(e) : null;
   const foto = e.photos || [];
   const scelte = e.emotions || [];
   const rilevate = Object.entries(analizzaTesto(testoVoce(e))).filter(([k]) => !scelte.includes(k)).sort((a, b) => b[1] - a[1]).map(([k]) => k);
@@ -753,6 +761,7 @@ function viewVoce(el, id) {
       <h1 class="display">${esc(e.title || (m ? 'Una giornata: ' + m.l.toLowerCase() : 'Senza titolo'))}</h1>
       ${e.place ? `<p class="muted" style="margin:4px 0 0">📍 ${esc(e.place)}</p>` : ''}</div></div>
     <div class="det-corpo">
+      ${fr ? `<div class="frase-box"><small>In una frase</small><p>${esc(fr.frase)}</p></div>` : ''}
       ${e.text ? `<p class="testo">${esc(e.text)}</p>` : ''}
       ${htmlMomenti(e)}
       ${scelte.length ? `<div style="margin-top:16px">${htmlChipsEmo(scelte)}</div>` : ''}
@@ -974,6 +983,7 @@ function htmlTensione(titolo, val) {
 function collegaTensione(el, cb) {
   const r = $('#tr', el);
   r.addEventListener('input', () => { const n = +r.value; $('#tv', el).textContent = n; $('#td', el).textContent = descrTensione(n); cb(n); });
+  if (typeof decoraTensione === 'function') decoraTensione(el);
 }
 function respira() {
   const ov = document.createElement('div');
@@ -1516,6 +1526,7 @@ function cinqueGiorno(el, arg) {
     if (inp.tagName === 'TEXTAREA') setTimeout(() => autosize(inp), 0);
   });
   disegnaStato(); disegnaIntenzioni(); disegnaFotoGiorno();
+  if (typeof decoraCinque === 'function') decoraCinque(el, data, seraPrima);
 
   const salvato = $('#salvato', el);
   const salva = debounce(async () => {

@@ -207,3 +207,93 @@ html[data-stile="cielo"] .atmosfera, html[data-stile="vetro"] .atmosfera, html[d
 html[data-stile="cielo"] .atmosfera i, html[data-stile="vetro"] .atmosfera i, html[data-stile="aurora"] .atmosfera i { display: none; }
 html[data-stile="cielo"] body, html[data-stile="vetro"] body, html[data-stile="aurora"] body { background: var(--bg); }
 @media (prefers-reduced-motion: reduce) { .au-orb svg.ic-u { animation: none; } }
+
+/* =========================================================
+   La frase della pagina (tutti i temi)
+   ========================================================= */
+.post-frase { font-weight: 700; font-size: 15px; line-height: 1.35; margin: 0 0 8px; color: var(--text); }
+.post-frase::before, .frase-box small { content: "In una frase"; display: block; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 3px; }
+.frase-box { background: var(--surface-2); border-radius: 16px; padding: 12px 14px; margin: 0 0 14px; }
+.frase-box p { margin: 0; font-weight: 700; font-size: 16px; line-height: 1.35; }
+
+/* =========================================================
+   Cielo: il feed come linea del tempo
+   ========================================================= */
+.linea-tempo { position: relative; display: grid; gap: 12px; }
+.linea-tempo::before { content: ""; position: absolute; left: 21px; top: 0; bottom: 0; width: 2px; background: var(--surface-3); }
+.linea-tempo .mese-sep { margin-left: 52px; }
+.tl-v { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; color: var(--text); }
+.tl-d { position: relative; z-index: 1; align-self: start; text-align: center; background: var(--surface-solid); border-radius: 14px; padding: 6px 0 5px; box-shadow: var(--shadow); }
+.tl-d b { display: block; font-size: 18px; line-height: 1; }
+.tl-d small { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+.tl-c { padding: 8px; display: grid; gap: 8px; border-radius: 20px; }
+.tl-ft { position: relative; height: 160px; border-radius: 14px; overflow: hidden; }
+.tl-ft img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tl-t { display: flex; gap: 10px; align-items: flex-start; padding: 2px 4px 4px; }
+.tl-t svg.ic-u { width: 32px; height: 32px; }
+.tl-t b { display: block; font-size: 14px; }
+.tl-t p { margin: 0; font-size: 14.5px; line-height: 1.38; font-weight: 500; }
+
+/* =========================================================
+   Aurora: la pagina come storia a schermo intero
+   ========================================================= */
+.st-voce { position: fixed; inset: 0; z-index: 50; color: #FFFFFF; overflow: hidden; background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--mc) 55%, #0D0B1E) 0, #0D0B1E 72%); }
+.st-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; }
+.st-foto.on { opacity: 1; }
+.st-forma { position: absolute; inset: 0 0 38vh; display: grid; place-items: center; }
+.st-forma svg.ic-u { width: 190px; height: 190px; filter: drop-shadow(0 0 40px var(--mc)); animation: respiro 8s ease-in-out infinite; }
+.st-ombra { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, .5) 0, transparent 20%, transparent 38%, rgba(8, 6, 24, .94) 74%); }
+.st-su { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 14px; right: 14px; }
+.st-prog { display: flex; gap: 4px; }
+.st-prog i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .35); }
+.st-prog i.on { background: #FFFFFF; }
+.st-testa { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.st-testa svg.ic-u { width: 36px; height: 36px; }
+.st-testa b { display: block; font-size: 14px; }
+.st-testa small { font-size: 12px; opacity: .75; }
+.st-testa .icon-btn { margin-left: auto; color: #FFFFFF; }
+.st-tocchi { position: absolute; z-index: 2; top: 90px; left: 0; right: 0; bottom: 46%; display: flex; }
+.st-tocchi button { flex: 1; border: 0; background: transparent; cursor: pointer; }
+.st-giu { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; max-height: 56vh; overflow-y: auto; display: grid; gap: 8px; padding: 0 18px calc(20px + env(safe-area-inset-bottom, 0px)); }
+.st-giu .t-lab { color: rgba(255, 255, 255, .7); }
+.st-frase { margin: 0; font: 800 22px/1.22 var(--sans); letter-spacing: -.01em; }
+.st-tit { margin: 4px 0 0; font: 400 26px/1.1 var(--serif); }
+.st-testo { margin: 0; font-size: 15px; line-height: 1.5; opacity: .92; white-space: pre-wrap; }
+.st-azioni { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.st-azioni .icon-btn { color: #FFFFFF; }
+.st-tutta { margin-left: auto; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25); color: #FFFFFF; padding: 8px 14px; border-radius: 99px; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+/* =========================================================
+   Svuotatesta nei temi: nuvole (Cielo) e sfera da toccare per respirare
+   ========================================================= */
+.t-nuvole { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+.t-nuvole svg { width: 22px; height: 15px; fill: rgba(255, 255, 255, .18); transition: fill .2s; }
+.t-nuvole svg.on { fill: #FFFFFF; }
+html[data-stile="cielo"] .sfera, html[data-stile="vetro"] .sfera, html[data-stile="aurora"] .sfera { display: grid; place-items: center; cursor: pointer; }
+html[data-stile="cielo"] .sfera::after { content: "Respira"; font: 700 15px var(--sans); color: #7A6430; }
+html[data-stile="vetro"] .sfera::after { content: "Respira"; font: 700 15px var(--sans); color: #FFFFFF; }
+html[data-stile="aurora"] .sfera::after { content: "Inspira"; font: 700 15px var(--sans); color: #FFFFFF; }
+
+/* =========================================================
+   5 minuti nei temi
+   ========================================================= */
+.t-arco { margin: 2px 0 12px; }
+.t-arco svg { width: 100%; height: auto; max-height: 120px; display: block; }
+.t-arco-via { fill: none; stroke: var(--surface-3); stroke-width: 2; stroke-dasharray: 4 5; }
+.t-arco-orizz { stroke: var(--line); stroke-width: 1.5; }
+.t-arco div { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--muted); margin-top: -2px; }
+.t-seg { display: flex; padding: 4px; border-radius: 99px; background: var(--surface); border: 1px solid var(--vetro-bordo, var(--line)); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); margin: 0 0 14px; }
+.t-seg button { flex: 1; border: 0; background: none; padding: 9px 0; border-radius: 99px; font-weight: 700; font-size: 14px; color: var(--muted); cursor: pointer; }
+.t-seg button.on { background: var(--surface-solid); color: var(--text); box-shadow: 0 2px 10px -4px rgba(40, 50, 120, .4); }
+.t-nascosta { display: none !important; }
+.t-passi:not(.t-tutto) .cc-corpo > :not(.t-ora) { display: none; }
+.t-passi:not(.t-tutto) .cc-corpo > .t-ora { animation: t-entra .3s ease; }
+@keyframes t-entra { from { opacity: 0; transform: translateX(12px); } }
+.t-passi-nav { display: flex; align-items: center; gap: 10px; padding: 0 18px 18px; }
+.t-passi-nav button { border: 0; border-radius: 99px; padding: 9px 16px; font-weight: 700; font-size: 13.5px; background: rgba(255, 255, 255, .1); color: var(--text); cursor: pointer; }
+.t-passi-nav button:last-child { background: #B69CFF; color: #0D0B1E; }
+.t-passi-nav button:disabled { opacity: .35; cursor: default; }
+.t-punti { flex: 1; display: flex; justify-content: center; gap: 5px; }
+.t-punti i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .22); transition: width .2s; }
+.t-punti i.on { width: 18px; border-radius: 9px; background: #B69CFF; }
+@media (prefers-reduced-motion: reduce) { .st-forma svg.ic-u, .t-passi .cc-corpo > .t-ora { animation: none; } }
