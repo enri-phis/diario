@@ -69,6 +69,7 @@ const ICON = {
   archivio: svg('<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/>'),
   sole: svg('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>'),
   luna: svg('<path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z"/>'),
+  sogni: svg('<path d="M19 14.8A7.6 7.6 0 0 1 9.2 5a7.6 7.6 0 1 0 9.8 9.8z"/><path d="M17.5 2.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>'),
   calendario: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1" fill="currentColor"/><circle cx="12" cy="14.5" r="1" fill="currentColor"/><circle cx="15.5" cy="14.5" r="1" fill="currentColor"/>'),
 };
 
@@ -87,6 +88,7 @@ const STILI = [
   { k: 'cielo', l: 'Cielo', d: 'Il tuo umore come il cielo', sw: ['#9FD0FF', '#FFD27A', '#FFF1E4'], icone: 'cie' },
   { k: 'vetro', l: 'Vetro', d: 'Widget e pannelli di vetro, come sull’iPhone', sw: ['#8DB6FF', '#D3A6FF', '#FFB89C'], icone: 'ffa' },
   { k: 'aurora', l: 'Aurora', d: 'Scuro e luminoso, per la sera', sw: ['#0D0B1E', '#7C56FF', '#FF6996'], icone: 'for' },
+  { k: 'essenziale', l: 'Essenziale', d: 'Sobrio ed elegante, senza distrazioni', sw: ['#141414', '#F4F2EC', '#A07C4A'], icone: 'ess' },
 ];
 /** Il tema in uso adesso: quello scelto, oppure quello "della sera" dalle 20 alle 5 */
 function stileAttivo() {
@@ -108,11 +110,11 @@ const DB = {
   db: null,
   apri() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open(NOME_DB ? 'diario-' + NOME_DB : 'diario', 3);
+      const r = indexedDB.open(NOME_DB ? 'diario-' + NOME_DB : 'diario', 4);
       r.onupgradeneeded = () => {
         const d = r.result;
         for (const [n, k] of [['entries', 'id'], ['dumps', 'id'], ['journal', 'date'], ['photos', 'id'], ['settimane', 'id'],
-          ['coda', 'path'], ['lapidi', 'k'], ['meta', 'k']])
+          ['coda', 'path'], ['lapidi', 'k'], ['meta', 'k'], ['sogni', 'id'], ['lettere', 'id']])
           if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: k });
       };
       r.onsuccess = () => { this.db = r.result; res(); };
@@ -165,12 +167,14 @@ const DB = {
   },
 };
 
-const S = { entries: [], dumps: [], journal: new Map(), settimane: new Map() };
+const S = { entries: [], dumps: [], journal: new Map(), settimane: new Map(), sogni: [], lettere: [] };
 async function caricaTutto() {
   S.entries = await DB.tutti('entries');
   S.dumps = await DB.tutti('dumps');
   S.journal = new Map((await DB.tutti('journal')).map(j => [j.date, j]));
   S.settimane = new Map((await DB.tutti('settimane')).map(w => [w.id, w]));
+  S.sogni = await DB.tutti('sogni');
+  S.lettere = await DB.tutti('lettere');
 }
 
 let imp = Object.assign({ nome: '', tema: 'auto', palette: 'tramonto', pin: null, stile: 'attuale', stileSera: '' }, ls.get('diario.impostazioni', {}));
@@ -319,7 +323,7 @@ function cuoreBurst(box) {
 let pulizia = [];
 let navigazioni = 0;
 function alUscita(fn) { pulizia.push(fn); }
-const TAB_DI = { nuova: 'diario', modifica: 'diario', voce: 'diario', impostazioni: 'oggi' };
+const TAB_DI = { nuova: 'diario', modifica: 'diario', voce: 'diario', impostazioni: 'oggi', sogni: 'diario', lettere: 'oggi' };
 const TABS = [['oggi', 'Oggi', 'oggi'], ['diario', 'Diario', 'diario'], ['svuota', 'Svuota', 'svuota'], ['cinque', '5 minuti', 'cinque'], ['stats', 'Statistiche', 'stats']];
 function disegnaTabbar() {
   $('#tabbar').innerHTML = TABS.map(([k, l, i]) => `<a class="tab" href="#${k}" data-tab="${k}" aria-label="${l}">${ICON[i]}<span>${l}</span></a>`).join('');
@@ -602,6 +606,7 @@ function viewOggi(el) {
       <small>5 minuti</small><h2>${sera ? 'La sera' : 'Il mattino'}</h2>
       <div class="stato-w"><span>☀️ ${st.mattina ? '✓' : '·'}</span><span>🌙 ${st.sera ? '✓' : '·'}</span></div></a>
   </section>
+  ${typeof htmlExtraHome === 'function' ? htmlExtraHome() : ''}
   <div class="sez-testa"><h2 class="sec-title">📖 Le ultime pagine</h2><a href="#diario">Vedi tutto</a></div>
   ${htmlRiempimentoMese(oggi)}
   ${htmlUltimePagine()}
@@ -700,7 +705,7 @@ function viewDiario(el) {
   diarioStato.quante = 20;
   el.innerHTML = `
   <header class="top"><div><p class="eyebrow">Il mio</p><h1 class="display">Diario</h1></div>
-    <div class="top-actions"><button class="icon-btn" data-az="cerca" aria-label="Cerca">${ICON.cerca}</button>${btnTema()}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div></header>
+    <div class="top-actions"><button class="icon-btn" data-az="cerca" aria-label="Cerca">${ICON.cerca}</button><a class="icon-btn" href="#sogni" aria-label="Diario dei sogni">${ICON.sogni}</a>${btnTema()}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div></header>
   <section class="profilo"><div class="avatar"><span>${esc(iniz)}</span></div>
     <div class="profilo-num"><div><b>${voci.length}</b><span>voci</span></div><div><b>${nFoto}</b><span>foto</span></div><div><b>${nGiorni}</b><span>giorni</span></div></div></section>
   <div class="cerca ${diarioStato.cerca ? '' : 'hidden'}"><input type="search" id="q" placeholder="Cerca tra i tuoi ricordi…" value="${esc(diarioStato.q)}">
@@ -1458,7 +1463,7 @@ function cinqueGiorno(el, arg) {
         <div class="domanda"><label>Domani voglio…</label><textarea rows="1" data-k="sera.domani" placeholder="Lo ritroverai domattina"></textarea></div>
       </details>
     </div></section>`;
-  const cardAbit = `<section class="card mini-card">
+  const cardAbit = `<section class="card mini-card hidden">
     <div class="mc-testa"><h3>✅ Abitudini</h3><span class="muted" id="ab-conta"></span><button class="text-btn" data-az="gestisci-ab">Modifica</button></div>
     <div class="abitudini" id="abitudini"></div></section>`;
   const cardSfida = `<section class="sfida"><small>Sfida della settimana</small><h3>${esc(sfida.t)}</h3><p>${esc(sfida.d)}</p>
@@ -1979,7 +1984,7 @@ async function creaBackupBlob() {
   const dati = {
     app: 'diario', versione: 1, esportato: new Date().toISOString(),
     impostazioni: { nome: imp.nome, tema: imp.tema, abitudini: imp.abitudini || null },
-    entries: await DB.tutti('entries'), dumps: await DB.tutti('dumps'), journal: await DB.tutti('journal'), settimane: await DB.tutti('settimane'), photos: fotoOut,
+    entries: await DB.tutti('entries'), dumps: await DB.tutti('dumps'), journal: await DB.tutti('journal'), settimane: await DB.tutti('settimane'), sogni: await DB.tutti('sogni'), lettere: await DB.tutti('lettere'), photos: fotoOut,
   };
   return new Blob([JSON.stringify(dati)], { type: 'application/json' });
 }
@@ -2008,6 +2013,8 @@ async function importaBackup(file) {
     await DB.putMolti('dumps', dati.dumps || []);
     await DB.putMolti('journal', dati.journal || []);
     await DB.putMolti('settimane', dati.settimane || []);
+    await DB.putMolti('sogni', dati.sogni || []);
+    await DB.putMolti('lettere', dati.lettere || []);
     let impCambiate = false;
     if (dati.impostazioni && dati.impostazioni.abitudini && !imp.abitudini) { imp.abitudini = dati.impostazioni.abitudini; impCambiate = true; }
     if (dati.impostazioni && dati.impostazioni.nome && !imp.nome) { imp.nome = dati.impostazioni.nome; impCambiate = true; }
@@ -2244,7 +2251,7 @@ function viewImpostazioni(el) {
       if (!(await chiedi({ titolo: 'Cancellare tutto?', testo: 'Voci, foto, pensieri dello svuotatesta e 5 minuti verranno eliminati da questo dispositivo. Se non hai un backup, non si possono recuperare.', ok: 'Continua', pericolo: true }))) return;
       if (!(await chiedi({ titolo: 'Sei davvero sicuro?', testo: SYNC.cfg ? 'Questo dispositivo verrà scollegato e svuotato. Su GitHub resta tutto.' : 'Ultima conferma: questa operazione non si può annullare.', ok: 'Cancella tutto', pericolo: true }))) return;
       if (SYNC.cfg) await scollegaSync();
-      for (const s of ['entries', 'dumps', 'journal', 'photos', 'settimane', 'coda', 'lapidi']) await DB.svuota(s);
+      for (const s of ['entries', 'dumps', 'journal', 'photos', 'settimane', 'sogni', 'lettere', 'coda', 'lapidi']) await DB.svuota(s);
       ls.del(BOZZA); ls.del(SV_BOZZA);
       cacheFoto.clear();
       await caricaTutto();
@@ -2259,6 +2266,7 @@ const ROUTES = {
   oggi: viewOggi, diario: viewDiario, voce: viewVoce,
   nuova: (el, arg) => viewEditor(el, null, arg), modifica: viewEditor,
   svuota: viewSvuota, cinque: viewCinque, stats: viewStats, impostazioni: viewImpostazioni,
+  sogni: (el, a) => viewSogni(el, a), lettere: (el, a) => viewLettere(el, a),
 };
 function registraPWA() {
   if (!/^https?:$/.test(location.protocol)) return;

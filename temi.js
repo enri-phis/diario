@@ -50,7 +50,7 @@ function _avvisi() {
   ${SYNC.serveGestoBackup ? `<button class="banner banner-btn" data-backup-gesto><span style="font-size:22px">☁️</span><div><b>Aggiorna il backup su iCloud</b>Il computer chiede il permesso di scrivere nella cartella: tocca qui.</div></button>` : ''}`;
 }
 function _ricordi(D, titolo = 'Ricordi') {
-  return D.ricordi.length ? `<h2 class="sec-title t-sez">${titolo}</h2>${htmlStorie(D.ricordi)}` : '';
+  return (typeof htmlExtraHome === 'function' ? htmlExtraHome() : '') + (D.ricordi.length ? `<h2 class="sec-title t-sez">${titolo}</h2>${htmlStorie(D.ricordi)}` : '');
 }
 function _anello5(st) {
   return `<svg class="t-anello" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="17" class="tr"/>
@@ -131,6 +131,7 @@ function homeTema(el, st) {
   const D = datiHome();
   if (st === 'vetro') homeVetro(el, D);
   else if (st === 'aurora') homeAurora(el, D);
+  else if (st === 'essenziale') homeEssenziale(el, D);
   else homeCielo(el, D);
   idrataFoto(el);
   el.addEventListener('click', async ev => {
@@ -238,7 +239,7 @@ function decoraTensione(el) {
 function decoraCinque(el, data, seraPrima) {
   const st = stileAttivo();
   const cM = $('.cinque-card.mattina', el), cS = $('.cinque-card.sera', el), spunto = $('.spunto', el);
-  if (st === 'attuale' || !cM || !cS || !spunto) return;
+  if (!cM || !cS || !spunto) return;
   // intestazione: in Cielo e Aurora il saluto al posto di "5 minuti"
   if (st === 'cielo' || st === 'aurora') {
     const h = new Date().getHours(), tit = $('header.top .display', el), eb = $('header.top .eyebrow', el);
@@ -257,7 +258,7 @@ function decoraCinque(el, data, seraPrima) {
       ${notte ? '' : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14" fill="#FFD36B" opacity=".3"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="url(#gsole)"/>`}</svg>
       <div><span>Mattina ${s5.mattina ? '✓' : '·'}</span><span>${notte ? 'Notte' : 'Sera'} ${s5.sera ? '✓' : '·'}</span></div></div>`);
   }
-  if (st === 'vetro') {
+  {
     const seg = document.createElement('div');
     seg.className = 't-seg';
     seg.innerHTML = '<button data-parte="mattina">☀️ Mattina</button><button data-parte="sera">🌙 Sera</button>';
@@ -309,3 +310,44 @@ function aPassi(card) {
   });
   mostra();
 }
+
+/* =========================================================
+   Essenziale: sobrio, testo in primo piano, niente emoji nell'interfaccia
+   ========================================================= */
+function homeEssenziale(el, D) {
+  const ultimoSv = S.dumps.reduce((a, d) => Math.max(a, d.created || 0), 0);
+  const gSv = ultimoSv ? Math.floor((Date.now() - ultimoSv) / 864e5) : null;
+  const [y, m] = D.oggi.split('-').map(Number);
+  let punti = '';
+  for (let g = 1; g <= new Date(y, m, 0).getDate(); g++) {
+    const k = `${y}-${pad(m)}-${pad(g)}`, voci = vociDelGiorno(k);
+    const u = media(voci.map(umoreVoce).filter(x => x != null));
+    punti += `<i class="${k === D.oggi ? 'oggi' : ''} ${k > D.oggi ? 'futuro' : ''}" ${voci.length ? `style="opacity:${u != null ? (.3 + u / 5 * .7).toFixed(2) : .5}" data-pieno` : ''}></i>`;
+  }
+  el.innerHTML = `
+  <header class="t-testa"><div class="es-data"><b>${D.now.getDate()}</b><span>${MESI[D.now.getMonth()]}<br>${GIORNI[D.now.getDay()]}</span></div>${_azioni()}</header>
+  ${_avvisi()}
+  ${D.fr ? `<p class="t-lab">${D.etichettaF}</p><a class="es-frase" href="#voce/${D.vociF[0].id}">${esc(D.fr.frase)}</a><a class="es-link" href="#voce/${D.vociF[0].id}">Rileggi la pagina →</a>`
+    : `<p class="es-frase">Una pagina al giorno, anche breve.</p>`}
+  <nav class="es-righe">
+    <a href="#nuova"><div><b>Diario</b><small>${D.vociOggi.length ? `Oggi hai scritto ${D.vociOggi.length === 1 ? 'una pagina' : D.vociOggi.length + ' pagine'}` : 'Oggi non hai ancora scritto'}</small></div><span class="es-btn pieno">Scrivi</span></a>
+    <a href="#cinque"><div><b>5 minuti</b><small>${cap(_testo5(D))}</small></div><span class="es-btn">Apri</span></a>
+    <a href="#svuota"><div><b>Svuotatesta</b><small>${gSv == null ? 'Quando ne hai bisogno' : gSv === 0 ? 'Usato oggi' : 'L’ultima volta ' + (gSv === 1 ? 'ieri' : gSv + ' giorni fa')}</small></div><span class="es-btn">Apri</span></a>
+  </nav>
+  <a class="es-mese" href="#diario" data-vai-cal aria-label="Il mese: vai al calendario">${punti}</a>
+  ${_ricordi(D)}`;
+}
+/* toglie le emoji dall'interfaccia (non dai testi scritti) quando il tema è Essenziale */
+const _EMOJI = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}]+\s?/gu;
+const _TESTI_UTENTE = '.post-text, .post-title, .testo, .st-testo, .sv-area, .archivio-voce p, textarea, input, .lettera-testo, .sg-card p, .sg-card b, .tl-t p, .tl-t b, .frase-box p, .post-frase, .det-testa .display, .es-frase, .fz-frase, .fz-cit';
+function togliEmoji(root) {
+  if (stileAttivo() !== 'essenziale' || !root) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement && n.parentElement.closest(_TESTI_UTENTE)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const ns = [];
+  while (w.nextNode()) ns.push(w.currentNode);
+  for (const n of ns) { const v = n.nodeValue.replace(_EMOJI, ''); if (v !== n.nodeValue) n.nodeValue = v; }
+}
+document.addEventListener('DOMContentLoaded', () => new MutationObserver(ms => {
+  if (stileAttivo() !== 'essenziale') return;
+  for (const m of ms) for (const n of m.addedNodes) togliEmoji(n.nodeType === 1 ? n : n.parentElement);
+}).observe(document.body, { childList: true, subtree: true }));

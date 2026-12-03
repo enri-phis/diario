@@ -17,7 +17,7 @@ const SYNC = {
   inCorso: false, ancora: false, ultimo: 0, errore: '', fase: 'spento', timer: null, intervallo: null,
   serveGestoBackup: false,
 };
-const SHARD = { entries: ['voci', 16, 'id'], dumps: ['svuota', 4, 'id'], journal: ['cinque', 8, 'date'], settimane: ['settimane', 2, 'id'] };
+const SHARD = { entries: ['voci', 16, 'id'], dumps: ['svuota', 4, 'id'], journal: ['cinque', 8, 'date'], settimane: ['settimane', 2, 'id'], sogni: ['sogni', 4, 'id'], lettere: ['lettere', 2, 'id'] };
 const PREFISSO_CIFRATO = 'DIARIO1:';
 const API_GITHUB = 'https://api.github.com';
 

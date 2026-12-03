@@ -339,3 +339,140 @@ function htmlSpuntoEditor(v) {
   const s = spuntiEditor(v.date)[0];
   return `<div class="ed-spunto"><span>✨</span><p id="ed-spunto-t">${esc(s)}</p><button class="icon-btn flat" data-spunto-altro aria-label="Un altro spunto">↻</button></div>`;
 }
+
+/* =========================================================
+   F1 · Diario dei sogni  (#sogni, #sogni/nuovo, #sogni/<id>)
+   ========================================================= */
+const TIPI_SOGNO = [['incubo', 'Incubo'], ['lucido', 'Lucido'], ['ricorrente', 'Ricorrente']];
+function viewSogni(el, arg) {
+  document.body.classList.add('zona-calma');
+  if (arg) return sognoEditor(el, arg === 'nuovo' ? null : arg);
+  const lista = [...S.sogni].sort((a, b) => (b.date + (b.created || 0)).localeCompare(a.date + (a.created || 0)));
+  const simboli = new Map();
+  for (const s of lista) for (const t of (s.tag || [])) simboli.set(t, (simboli.get(t) || 0) + 1);
+  const ricorrenti = [...simboli.entries()].filter(x => x[1] > 1).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const incubi = lista.filter(s => (s.tipi || []).includes('incubo')).length;
+  const lucidi = lista.filter(s => (s.tipi || []).includes('lucido')).length;
+  el.innerHTML = `<div class="calma-sfondo"></div>
+  <div class="barra"><a class="icon-btn flat" href="#diario" aria-label="Indietro" style="color:#fff">${ICON.indietro}</a><span class="barra-tit">Diario dei sogni</span><span style="width:42px"></span></div>
+  <a class="btn white block" href="#sogni/nuovo">${ICON.piu} Scrivi un sogno</a>
+  ${lista.length ? `<div class="sg-numeri"><div><b>${lista.length}</b><small>sogni</small></div><div><b>${incubi}</b><small>incubi</small></div><div><b>${lucidi}</b><small>lucidi</small></div></div>` : ''}
+  ${ricorrenti.length ? `<div class="vetro sg-simboli"><small>Cosa torna nei tuoi sogni</small><div class="chips small">${ricorrenti.map(([t, n]) => `<span class="chip">${esc(t)} · ${n}</span>`).join('')}</div></div>` : ''}
+  <div class="sg-lista">${lista.length ? lista.map(s => {
+    const m = s.risveglio ? umoreDi(s.risveglio) : null;
+    return `<a class="vetro sg-card" href="#sogni/${s.id}"><div class="sg-testa"><span>${esc(cap(fmtData(s.date)))}</span>${m ? `<span class="sg-ris">${iconaUmore(m, '')}</span>` : ''}</div>
+      ${s.titolo ? `<b>${esc(s.titolo)}</b>` : ''}<p>${esc((s.testo || '').slice(0, 160))}</p>
+      <div class="sg-badge">${(s.tipi || []).map(t => `<span>${(TIPI_SOGNO.find(x => x[0] === t) || [t, t])[1]}</span>`).join('')}${s.nitidezza ? `<span>nitidezza ${s.nitidezza}/5</span>` : ''}</div></a>`;
+  }).join('') : `<div class="empty"><div class="big">🌙</div><h3>Nessun sogno, per ora</h3><p>Scrivili appena sveglio, prima che svaniscano: col tempo vedrai cosa ritorna.</p></div>`}</div>`;
+}
+function sognoEditor(el, id) {
+  const es = id ? S.sogni.find(s => s.id === id) : null;
+  if (id && !es) { location.replace('#sogni'); return; }
+  const s = es ? clona(es) : { id: 'g' + uid(), date: oggiISO(), titolo: '', testo: '', tipi: [], nitidezza: 0, risveglio: 0, tag: [] };
+  el.innerHTML = `<div class="calma-sfondo"></div>
+  <div class="barra"><a class="icon-btn flat" href="#sogni" aria-label="Indietro" style="color:#fff">${ICON.indietro}</a><span class="barra-tit">${es ? 'Il sogno' : 'Nuovo sogno'}</span><button class="btn white sm" data-az="salva">Salva</button></div>
+  <div class="sg-editor">
+    <label class="pill-input sg-data">📅 <input type="date" id="sg-data" max="${oggiISO()}" value="${s.date}"></label>
+    <input class="sg-titolo" id="sg-titolo" placeholder="Un titolo (facoltativo)" maxlength="100" value="${esc(s.titolo)}">
+    <textarea class="sg-testo" id="sg-testo" placeholder="Cosa hai sognato? Scrivi tutto quello che ricordi, anche i pezzi sparsi…">${esc(s.testo)}</textarea>
+    <h3 class="ed-label">Che sogno era?</h3>
+    <div class="chips small">${TIPI_SOGNO.map(([k, l]) => `<button class="chip ${s.tipi.includes(k) ? 'on' : ''}" data-tipo="${k}">${l}</button>`).join('')}</div>
+    <h3 class="ed-label">Quanto era nitido?</h3>
+    <div class="sg-nit">${[1, 2, 3, 4, 5].map(n => `<button class="${s.nitidezza >= n ? 'on' : ''}" data-nit="${n}" aria-label="${n} su 5"></button>`).join('')}</div>
+    <h3 class="ed-label">Al risveglio, come stavi?</h3>
+    <div class="umori">${UMORI.map(u => `<button class="umore-btn ${s.risveglio === u.v ? 'on' : ''}" data-ris="${u.v}" style="--mc:${u.c}"><span>${iconaUmore(u)}</span><small>${u.l}</small></button>`).join('')}</div>
+    <h3 class="ed-label">Persone, luoghi, simboli</h3>
+    <input class="sg-tag" id="sg-tag" placeholder="es. mare, nonna, casa vecchia, volare" value="${esc(s.tag.join(', '))}">
+    ${es ? `<button class="btn glass block" data-az="elimina">${ICON.cestino} Elimina il sogno</button>` : ''}
+  </div>`;
+  const t = $('#sg-testo', el); autosize(t); t.addEventListener('input', () => autosize(t));
+  if (!es) setTimeout(() => t.focus(), 200);
+  el.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-tipo],[data-nit],[data-ris],[data-az]');
+    if (!b) return;
+    if (b.dataset.tipo) { const k = b.dataset.tipo; s.tipi = s.tipi.includes(k) ? s.tipi.filter(x => x !== k) : [...s.tipi, k]; b.classList.toggle('on'); return; }
+    if (b.dataset.nit) { s.nitidezza = s.nitidezza === +b.dataset.nit ? 0 : +b.dataset.nit; $$('[data-nit]', el).forEach(x => x.classList.toggle('on', +x.dataset.nit <= s.nitidezza)); return; }
+    if (b.dataset.ris) { s.risveglio = s.risveglio === +b.dataset.ris ? 0 : +b.dataset.ris; $$('[data-ris]', el).forEach(x => x.classList.toggle('on', +x.dataset.ris === s.risveglio)); return; }
+    if (b.dataset.az === 'elimina') {
+      if (!(await chiedi({ titolo: 'Eliminare questo sogno?', ok: 'Elimina', pericolo: true }))) return;
+      await DB.del('sogni', s.id); S.sogni = S.sogni.filter(x => x.id !== s.id);
+      toast('Sogno eliminato'); location.replace('#sogni'); return;
+    }
+    if (b.dataset.az === 'salva') {
+      s.date = $('#sg-data', el).value || oggiISO(); s.titolo = $('#sg-titolo', el).value.trim(); s.testo = t.value.trim();
+      s.tag = $('#sg-tag', el).value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+      if (!s.testo && !s.titolo) { toast('Scrivi almeno qualcosa del sogno'); return; }
+      s.created = s.created || Date.now(); s.updated = Date.now();
+      await DB.put('sogni', s);
+      const i = S.sogni.findIndex(x => x.id === s.id); if (i >= 0) S.sogni[i] = s; else S.sogni.push(s);
+      toast('Sogno salvato 🌙'); location.replace('#sogni');
+    }
+  });
+}
+
+/* =========================================================
+   F2 · Lettere al futuro  (#lettere, #lettere/nuova, #lettere/<id>)
+   ========================================================= */
+const letteraAperta = l => l.apri <= oggiISO();
+function viewLettere(el, arg) {
+  if (arg === 'nuova') return letteraEditor(el);
+  if (arg) {
+    const l = S.lettere.find(x => x.id === arg);
+    if (!l) { location.replace('#lettere'); return; }
+    if (!letteraAperta(l)) { location.replace('#lettere'); toast(`Si apre il ${fmtData(l.apri, { anno: 'sempre' })}`); return; }
+    if (!l.letta) { l.letta = Date.now(); DB.put('lettere', l); }
+    el.innerHTML = `<div class="barra"><a class="icon-btn" href="#lettere" aria-label="Indietro">${ICON.indietro}</a><span class="barra-tit">Lettera</span><button class="icon-btn" data-az="elimina" aria-label="Elimina">${ICON.cestino}</button></div>
+      <article class="card lettera-aperta"><p class="eyebrow">Scritta ${fmtData(isoDate(new Date(l.scritta)), { anno: 'sempre' })} · per il ${fmtData(l.apri, { anno: 'sempre' })}</p>
+      ${l.titolo ? `<h1 class="display sm">${esc(l.titolo)}</h1>` : ''}<p class="lettera-testo">${esc(l.testo)}</p></article>`;
+    el.addEventListener('click', async ev => {
+      if (!ev.target.closest('[data-az="elimina"]')) return;
+      if (!(await chiedi({ titolo: 'Eliminare questa lettera?', ok: 'Elimina', pericolo: true }))) return;
+      await DB.del('lettere', l.id); S.lettere = S.lettere.filter(x => x.id !== l.id); location.replace('#lettere');
+    });
+    return;
+  }
+  const lista = [...S.lettere].sort((a, b) => a.apri.localeCompare(b.apri));
+  const pronte = lista.filter(letteraAperta), chiuse = lista.filter(l => !letteraAperta(l));
+  const giorni = d => Math.round((parseDate(d) - parseDate(oggiISO())) / 864e5);
+  el.innerHTML = `<div class="barra"><a class="icon-btn" href="#oggi" aria-label="Indietro">${ICON.indietro}</a><span class="barra-tit">Lettere al futuro</span><span style="width:42px"></span></div>
+  <a class="btn primary block" href="#lettere/nuova">✉️ Scrivi una lettera al futuro</a>
+  ${pronte.length ? `<h2 class="sec-title">Da leggere</h2>${pronte.map(l => `<a class="card lettera ${l.letta ? '' : 'nuova'}" href="#lettere/${l.id}"><span class="lt-ico">${l.letta ? '📖' : '💌'}</span><div><b>${esc(l.titolo || 'Una lettera da te')}</b><small>Scritta ${fmtData(isoDate(new Date(l.scritta)), { anno: 'sempre' })}${l.letta ? '' : ' · ancora da aprire'}</small></div></a>`).join('')}` : ''}
+  ${chiuse.length ? `<h2 class="sec-title">Sigillate</h2>${chiuse.map(l => `<div class="card lettera chiusa"><span class="lt-ico">🔒</span><div><b>${esc(l.titolo || 'Lettera sigillata')}</b><small>Si apre il ${fmtData(l.apri, { anno: 'sempre' })} · tra ${giorni(l.apri)} giorni</small></div></div>`).join('')}` : ''}
+  ${!lista.length ? `<div class="empty"><div class="big">✉️</div><h3>Scrivi a te stesso tra un po’</h3><p>Una lettera resta sigillata fino al giorno che scegli. Poi la ritrovi in Home.</p></div>` : ''}`;
+}
+function letteraEditor(el) {
+  const opz = [['Tra un mese', 1], ['Tra sei mesi', 6], ['Tra un anno', 12], ['Tra cinque anni', 60]];
+  const tra = n => { const d = new Date(); d.setMonth(d.getMonth() + n); return isoDate(d); };
+  let apri = tra(12);
+  el.innerHTML = `<div class="barra"><a class="icon-btn" href="#lettere" aria-label="Indietro">${ICON.indietro}</a><span class="barra-tit">Nuova lettera</span><span style="width:42px"></span></div>
+  <div class="editor">
+    <input class="ed-titolo" id="lt-titolo" placeholder="A chi scrivi? (es. A me, tra un anno)" maxlength="100">
+    <textarea class="ed-testo" id="lt-testo" placeholder="Come stai adesso, cosa speri, cosa vuoi ricordarti…"></textarea>
+    <h3 class="ed-label">Quando aprirla?</h3>
+    <div class="chips small" id="lt-quando">${opz.map(([l, n]) => `<button class="chip ${n === 12 ? 'on' : ''}" data-mesi="${n}">${l}</button>`).join('')}</div>
+    <label class="pill-input" style="margin-top:10px">📅 <input type="date" id="lt-data" min="${spostaGiorni(oggiISO(), 1)}" value="${apri}"></label>
+    <p class="muted" style="font-size:13px">Fino a quel giorno non potrai rileggerla.</p>
+    <button class="btn primary block" data-az="sigilla">Sigilla la lettera</button>
+  </div>`;
+  const t = $('#lt-testo', el); t.addEventListener('input', () => autosize(t)); setTimeout(() => t.focus(), 200);
+  const data = $('#lt-data', el);
+  data.addEventListener('change', () => { apri = data.value; $$('[data-mesi]', el).forEach(c => c.classList.remove('on')); });
+  el.addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-mesi],[data-az]');
+    if (!b) return;
+    if (b.dataset.mesi) { apri = tra(+b.dataset.mesi); data.value = apri; $$('[data-mesi]', el).forEach(c => c.classList.toggle('on', c === b)); return; }
+    if (!t.value.trim()) { toast('Scrivi la lettera'); return; }
+    if (!apri || apri <= oggiISO()) { toast('Scegli un giorno nel futuro'); return; }
+    if (!(await chiedi({ titolo: 'Sigillare la lettera?', testo: `Si aprirà il ${fmtData(apri, { anno: 'sempre' })}. Fino ad allora non potrai leggerla.`, ok: 'Sigilla' }))) return;
+    const l = { id: 'l' + uid(), titolo: $('#lt-titolo', el).value.trim(), testo: t.value.trim(), apri, scritta: Date.now(), created: Date.now() };
+    await DB.put('lettere', l); S.lettere.push(l);
+    toast('Lettera sigillata ✉️'); location.replace('#lettere');
+  });
+}
+
+/* ---------- in Home: lettere da aprire e collegamenti a Sogni / Lettere ---------- */
+function htmlExtraHome() {
+  const nuove = S.lettere.filter(l => letteraAperta(l) && !l.letta);
+  return `${nuove.length ? `<a class="card lettera nuova banner-lettera" href="#lettere/${nuove[0].id}"><span class="lt-ico">💌</span><div><b>Hai una lettera da aprire</b><small>L’hai scritta ${fmtData(isoDate(new Date(nuove[0].scritta)), { anno: 'sempre' })}</small></div></a>` : ''}
+  <nav class="extra-link"><a class="card" href="#sogni"><span>🌙</span><b>Diario dei sogni</b></a><a class="card" href="#lettere"><span>✉️</span><b>Lettere al futuro</b></a></nav>`;
+}
