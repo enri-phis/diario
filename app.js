@@ -204,8 +204,12 @@ function applicaTema() {
   if (st === 'aurora' || notteLuce()) r.setAttribute('data-theme', 'dark');
   else if (imp.tema === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', imp.tema);
   r.setAttribute('data-palette', imp.palette || 'tramonto');
-  const col = temaEffettivo() === 'dark' ? '#0B0A12' : '#FBF7F3';
+  // colore della barra in alto (ora, Wi-Fi, batteria): quello del cielo di Luce o dello sfondo del tema
+  const CIELO_BARRA = { alba: '#FDC8B0', giorno: '#A9D0FF', tramonto: '#FBA57F', notte: '#14205A' };
+  const sfondo = (getComputedStyle(r).getPropertyValue('--bg') || '').trim();
+  const col = st === 'luce' ? CIELO_BARRA[faseOra()] : sfondo || (temaEffettivo() === 'dark' ? '#0B0A12' : '#FBF7F3');
   $$('meta[name="theme-color"]').forEach(m => { m.setAttribute('content', col); m.removeAttribute('media'); });
+  r.style.backgroundColor = col;
   $$('.btn-tema').forEach(b => { b.outerHTML = btnTema(b.classList.contains('glass')); });
 }
 function btnTema(vetro) {
