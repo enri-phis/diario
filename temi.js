@@ -45,7 +45,7 @@ function _azioni(conTema = true) {
   return `<div class="top-actions">${conTema ? btnTema() : ''}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div>`;
 }
 function _avvisi() {
-  return `${typeof htmlPromemoriaPassi === 'function' ? htmlPromemoriaPassi() : ''}
+  return `${typeof htmlPromemoriaPassi === 'function' ? htmlPromemoriaPassi() : ''}${typeof htmlCheckin === 'function' ? htmlCheckin() : ''}
   ${SYNC.cfg ? `<a href="#impostazioni" class="chip-sync t-sync" data-sync-stato data-fase="${SYNC.fase}">${TESTI_SYNC[SYNC.fase] || ''}</a>` : ''}
   ${SYNC.serveGestoBackup ? `<button class="banner banner-btn" data-backup-gesto><span style="font-size:22px">☁️</span><div><b>Aggiorna il backup su iCloud</b>Il computer chiede il permesso di scrivere nella cartella: tocca qui.</div></button>` : ''}`;
 }

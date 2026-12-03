@@ -554,3 +554,15 @@ html[data-luce] .sfera { width: 130px; height: 130px; background: radial-gradien
 html[data-luce] .sfera::after { content: none; }
 svg.lu-meteo { width: 70px; height: 64px; display: block; margin: 4px auto -6px; }
 @media (prefers-reduced-motion: reduce) { .lu-icona svg.ic-u { animation: none !important; } }
+/* Check-in veloce */
+.checkin { padding: 12px 12px 8px; margin-bottom: 14px; }
+.ck-testa { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
+.ck-en { font-size: 11.5px; color: var(--muted); }
+.ck-umori { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 6px; }
+.ck-umori button { display: grid; justify-items: center; gap: 2px; border: 0; background: none; padding: 6px 0; border-radius: 14px; cursor: pointer; color: var(--muted); font-size: 22px; }
+.ck-umori button svg.ic-u { width: 34px; height: 34px; }
+.ck-umori button small { font-size: 10.5px; font-weight: 600; }
+.ck-umori button.on { background: var(--surface-2); color: var(--text); }
+.ck-energie { display: grid; gap: 8px; margin: 12px 0; }
+.ck-energie .btn { justify-content: flex-start; gap: 12px; }
+.ck-barre { letter-spacing: 1px; color: var(--accent); font-size: 13px; }

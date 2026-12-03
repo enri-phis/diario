@@ -594,6 +594,7 @@ function viewOggi(el) {
   ${SYNC.serveGestoBackup ? `<button class="banner banner-btn" data-backup-gesto><span style="font-size:22px">☁️</span><div><b>Aggiorna il backup su iCloud</b>Il computer chiede il permesso di scrivere nella cartella: tocca qui.</div></button>` : ''}
   ${serveBk && !SYNC.cfg ? `<div class="banner"><span style="font-size:22px">💾</span><div><b>Fai un backup</b>${ultimoBk ? 'L’ultimo è di più di un mese fa.' : 'Il diario vive solo su questo dispositivo.'}</div><a class="btn dark sm" href="#impostazioni">Vai</a></div>` : ''}
   ${typeof htmlPromemoriaPassi === 'function' ? htmlPromemoriaPassi() : ''}
+  ${typeof htmlCheckin === 'function' ? htmlCheckin() : ''}
   ${htmlSettimana(oggi)}
   ${ricordi.length ? htmlStorie(ricordi) : ''}
   <section class="bento">

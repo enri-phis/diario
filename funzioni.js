@@ -255,7 +255,7 @@ function htmlChiCosa(v) {
     <div class="pill-input per-input"><span>👤</span><input id="ed-per-in" placeholder="Aggiungi una persona e premi Invio" maxlength="40"></div></section>`;
 }
 function htmlTagVoce(e) {
-  const t = [...(e.persone || []).map(p => 'con ' + p), ...(e.attivita || []).map(a => a.toLowerCase())];
+  const t = [...(e.energia ? ['energia ' + ENERGIE[e.energia - 1][1].toLowerCase()] : []), ...(e.persone || []).map(p => 'con ' + p), ...(e.attivita || []).map(a => a.toLowerCase())];
   const pill = htmlSentirePill(e);
   return t.length || pill ? `<div class="tag-voce">${pill}${t.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : '';
 }
@@ -476,3 +476,41 @@ function htmlExtraHome() {
   return `${nuove.length ? `<a class="card lettera nuova banner-lettera" href="#lettere/${nuove[0].id}"><span class="lt-ico">💌</span><div><b>Hai una lettera da aprire</b><small>L’hai scritta ${fmtData(isoDate(new Date(nuove[0].scritta)), { anno: 'sempre' })}</small></div></a>` : ''}
   <nav class="extra-link"><a class="card" href="#sogni"><span>🌙</span><b>Diario dei sogni</b></a><a class="card" href="#lettere"><span>✉️</span><b>Lettere al futuro</b></a></nav>`;
 }
+
+/* =========================================================
+   Check-in veloce: solo umore (e, se vuoi, energia) senza scrivere
+   ========================================================= */
+const ENERGIE = [[1, 'Scarica'], [2, 'Bassa'], [3, 'Media'], [4, 'Buona'], [5, 'Piena']];
+const checkinDiOggi = () => S.entries.find(e => e.date === oggiISO() && e.rapida);
+function htmlCheckin() {
+  const q = checkinDiOggi();
+  return `<section class="card checkin"><div class="ck-testa"><small class="t-lab">${q ? 'Il tuo umore di oggi' : 'Come stai adesso?'}</small>${q && q.energia ? `<small class="ck-en">energia: ${ENERGIE[q.energia - 1][1].toLowerCase()}</small>` : ''}</div>
+    <div class="ck-umori">${UMORI.map(u => `<button data-ck="${u.v}" class="${q && q.mood === u.v ? 'on' : ''}" aria-label="${u.l}">${iconaUmore(u)}<small>${u.l}</small></button>`).join('')}</div></section>`;
+}
+function chiediEnergia() {
+  return new Promise(res => {
+    const root = $('#sheet-root');
+    root.innerHTML = `<div class="sheet-bg"><div class="sheet" role="dialog" aria-modal="true"><h3>E l’energia?</h3>
+      <div class="ck-energie">${ENERGIE.map(([v, l]) => `<button class="btn ghost" data-en="${v}"><span class="ck-barre">${'▮'.repeat(v)}${'▯'.repeat(5 - v)}</span>${l}</button>`).join('')}</div>
+      <div class="sheet-btns"><button class="btn ghost" data-en="0">Salta</button></div></div></div>`;
+    root.firstChild.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-en]');
+      if (b || ev.target.classList.contains('sheet-bg')) { root.innerHTML = ''; res(b ? +b.dataset.en : 0); }
+    });
+  });
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-ck]');
+  if (!b) return;
+  const mood = +b.dataset.ck;
+  const energia = await chiediEnergia();
+  const ora = Date.now();
+  let e = checkinDiOggi();
+  if (e) { e = Object.assign(clona(e), { mood, energia: energia || e.energia || 0, updated: ora, time: oraAdesso() }); }
+  else e = { id: 'v' + uid(), date: oggiISO(), time: oraAdesso(), title: '', text: '', mood, energia, emotions: [], highlights: { bello: '', brutto: '' }, place: '', photos: [], fav: false, rapida: true, created: ora, updated: ora };
+  await DB.put('entries', e);
+  const i = S.entries.findIndex(x => x.id === e.id);
+  if (i >= 0) S.entries[i] = e; else S.entries.push(e);
+  toast('Segnato: ' + UMORI[mood - 1].l.toLowerCase() + (energia ? ', energia ' + ENERGIE[energia - 1][1].toLowerCase() : ''));
+  route();
+});
