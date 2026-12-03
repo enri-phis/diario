@@ -45,7 +45,8 @@ function _azioni(conTema = true) {
   return `<div class="top-actions">${conTema ? btnTema() : ''}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div>`;
 }
 function _avvisi() {
-  return `${SYNC.cfg ? `<a href="#impostazioni" class="chip-sync t-sync" data-sync-stato data-fase="${SYNC.fase}">${TESTI_SYNC[SYNC.fase] || ''}</a>` : ''}
+  return `${typeof htmlPromemoriaPassi === 'function' ? htmlPromemoriaPassi() : ''}
+  ${SYNC.cfg ? `<a href="#impostazioni" class="chip-sync t-sync" data-sync-stato data-fase="${SYNC.fase}">${TESTI_SYNC[SYNC.fase] || ''}</a>` : ''}
   ${SYNC.serveGestoBackup ? `<button class="banner banner-btn" data-backup-gesto><span style="font-size:22px">☁️</span><div><b>Aggiorna il backup su iCloud</b>Il computer chiede il permesso di scrivere nella cartella: tocca qui.</div></button>` : ''}`;
 }
 function _ricordi(D, titolo = 'Ricordi') {
@@ -238,6 +239,12 @@ function decoraCinque(el, data, seraPrima) {
   const st = stileAttivo();
   const cM = $('.cinque-card.mattina', el), cS = $('.cinque-card.sera', el), spunto = $('.spunto', el);
   if (st === 'attuale' || !cM || !cS || !spunto) return;
+  // intestazione: in Cielo e Aurora il saluto al posto di "5 minuti"
+  if (st === 'cielo' || st === 'aurora') {
+    const h = new Date().getHours(), tit = $('header.top .display', el), eb = $('header.top .eyebrow', el);
+    if (tit) tit.textContent = h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+    if (eb) eb.textContent = '5 minuti · ' + (seraPrima ? 'sera' : 'mattina');
+  }
   if (st === 'cielo') {
     const ora = new Date(), oggi = data === oggiISO();
     const t = oggi ? Math.max(0, Math.min(1, (ora.getHours() + ora.getMinutes() / 60 - 6) / 16)) : 1;

@@ -297,3 +297,96 @@ html[data-stile="aurora"] .sfera::after { content: "Inspira"; font: 700 15px var
 .t-punti i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .22); transition: width .2s; }
 .t-punti i.on { width: 18px; border-radius: 9px; background: #B69CFF; }
 @media (prefers-reduced-motion: reduce) { .st-forma svg.ic-u, .t-passi .cc-corpo > .t-ora { animation: none; } }
+
+/* =========================================================
+   5 minuti: schede molto diverse per tema
+   ========================================================= */
+/* Cielo: niente schede colorate, ogni domanda è una nuvoletta bianca */
+html[data-stile="cielo"] .view-cinque .cinque-card, html[data-stile="vetro"] .view-cinque .cinque-card { background: transparent; border: 0; box-shadow: none; overflow: visible; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-stile="cielo"] .view-cinque .cc-testa { background: none !important; color: var(--text) !important; padding: 4px 4px 8px; }
+html[data-stile="cielo"] .view-cinque .cc-testa .cc-ico { display: none; }
+html[data-stile="cielo"] .view-cinque .cc-testa h2 { font-size: 22px; }
+html[data-stile="cielo"] .view-cinque .cc-barra, html[data-stile="vetro"] .view-cinque .cc-barra { margin: 0 4px 4px; border-radius: 99px; background: var(--surface-3); }
+html[data-stile="cielo"] .view-cinque .cc-corpo, html[data-stile="vetro"] .view-cinque .cc-corpo { padding: 0; }
+html[data-stile="cielo"] .view-cinque .cc-corpo > *, html[data-stile="vetro"] .view-cinque .cc-corpo > * { background: var(--surface); border: 1px solid var(--vetro-bordo, rgba(255, 255, 255, .9)); border-radius: 22px; padding: 14px 16px; margin-top: 10px; box-shadow: var(--shadow); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html[data-stile="cielo"] .view-cinque .sett5 { display: none; }
+html[data-stile="cielo"] .view-cinque .spunto { background: none; padding: 2px 4px 6px; }
+html[data-stile="cielo"] .view-cinque .domanda > label { font-size: 15.5px; }
+/* Vetro: niente testate colorate (ci sono le schede Mattina / Sera), cerchietto che si spunta */
+html[data-stile="vetro"] .view-cinque .cc-testa { display: none; }
+html[data-stile="vetro"] .view-cinque .cc-corpo > .domanda { position: relative; padding-left: 50px; }
+html[data-stile="vetro"] .view-cinque .cc-corpo > .domanda::before { content: ""; position: absolute; left: 16px; top: 15px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--surface-3); transition: background .2s, border-color .2s; }
+html[data-stile="vetro"] .view-cinque .cc-corpo > .domanda:has(input:not(:placeholder-shown), textarea:not(:placeholder-shown), .scala button.on, .check.on, img)::before { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; }
+html[data-stile="vetro"] .view-cinque .spunto { background: var(--surface); border: 1px solid var(--vetro-bordo); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+/* Aurora: una grande carta sfumata, la domanda in grande */
+html[data-stile="aurora"] .view-cinque .cinque-card { background: linear-gradient(160deg, rgba(124, 86, 255, .32), rgba(255, 105, 150, .16)); border: 1px solid rgba(255, 255, 255, .16); border-radius: 30px; }
+html[data-stile="aurora"] .view-cinque .cc-testa { background: none !important; color: var(--text) !important; }
+html[data-stile="aurora"] .view-cinque .cc-testa h2 { font: 400 30px/1 var(--serif); }
+html[data-stile="aurora"] .view-cinque .t-passi:not(.t-tutto) .domanda > label { font: 800 21px/1.25 var(--sans); margin-bottom: 14px; }
+html[data-stile="aurora"] .view-cinque .t-passi:not(.t-tutto) .cc-corpo { min-height: 230px; }
+html[data-stile="aurora"] .view-cinque .sett5 { opacity: .85; }
+
+/* =========================================================
+   Funzioni aggiunte (funzioni.js) — valgono in tutti i temi
+   ========================================================= */
+/* pagine a passi (Smonta il pensiero, Posso farci qualcosa?) */
+body.fz-aperta { overflow: hidden; }
+.fz-pagina { position: fixed; inset: 0; z-index: 60; overflow-y: auto; color: #EEF3FA; }
+.fz-pagina .calma-sfondo { position: fixed; }
+.fz-dentro { max-width: 560px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom)); }
+.fz-barra { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fz-barra .icon-btn { color: #FFFFFF; }
+.fz-punti { display: flex; gap: 6px; }
+.fz-punti i { width: 22px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .2); }
+.fz-punti i.on { background: #FFFFFF; }
+.fz-titolo { font-size: 15px; }
+.fz-corpo { flex: 1; padding: 22px 2px 18px; display: grid; gap: 12px; align-content: start; }
+.fz-corpo .display.sm { font-size: 26px; color: #FFFFFF; margin: 0; }
+.fz-corpo .eyebrow { color: rgba(255, 255, 255, .6); margin: 0; }
+.fz-aiuto { margin: 0; color: rgba(238, 243, 250, .72); font-size: 14px; line-height: 1.45; }
+.fz-area { width: 100%; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07); color: #FFFFFF; padding: 14px 16px; font-size: 16px; line-height: 1.45; resize: none; outline: none; }
+.fz-area:focus { border-color: rgba(255, 255, 255, .5); }
+.fz-area::placeholder { color: rgba(255, 255, 255, .4); }
+.fz-frasi { display: grid; gap: 8px; }
+.fz-frase { text-align: left; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); color: #FFFFFF; font-size: 14.5px; line-height: 1.4; cursor: pointer; }
+.fz-frase.on { border-color: #FFFFFF; background: rgba(255, 255, 255, .16); }
+.fz-trappole { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fz-trappola { text-align: left; padding: 12px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); color: #FFFFFF; display: grid; gap: 3px; align-content: start; cursor: pointer; }
+.fz-trappola b { font-size: 14px; }
+.fz-trappola small { font-size: 12px; opacity: .72; line-height: 1.3; }
+.fz-trappola.on { background: rgba(143, 227, 210, .22); border-color: #8FE3D2; }
+.fz-cit { margin: 0; padding: 12px 16px; border-left: 3px solid #8FE3D2; background: rgba(255, 255, 255, .06); border-radius: 0 14px 14px 0; font-style: italic; line-height: 1.45; }
+.fz-lab { font-weight: 700; font-size: 14px; margin-top: 6px; }
+.fz-nav { display: flex; gap: 10px; }
+.fz-nav > * { flex: 1; }
+.fz-scelte { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fz-scelta { padding: 18px 14px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .07); color: #FFFFFF; display: grid; gap: 4px; cursor: pointer; text-align: left; }
+.fz-scelta b { font-size: 20px; }
+.fz-scelta small { opacity: .72; }
+.fz-quando { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fz-quando .chip { background: rgba(255, 255, 255, .08); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, .18); }
+.fz-quando .chip.on { background: #FFFFFF; color: #121A2F; }
+.fz-quando input[type=date] { border-radius: 12px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .08); color: #FFFFFF; padding: 8px 10px; font: inherit; color-scheme: dark; }
+.fz-foglia { padding: 16px 18px; border-radius: 20px; background: rgba(143, 227, 210, .1); border: 1px solid rgba(143, 227, 210, .25); line-height: 1.5; }
+.fz-foglia p { margin: 0 0 8px; }
+.fz-foglia p:last-child { margin: 0; }
+.sv-strumenti { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sv-strumenti .btn { font-size: 13.5px; padding-left: 8px; padding-right: 8px; }
+/* Dove lo senti? */
+.corpo-box { margin-top: 14px; text-align: center; padding: 18px 16px; }
+.corpo-box h3 { margin: 0; }
+.corpo-sub { margin: 4px 0 6px; font-size: 13px; opacity: .72; }
+svg.corpo { width: 120px; height: 222px; margin: 4px auto; display: block; }
+svg.corpo [data-z] { fill: rgba(255, 255, 255, .14); stroke: rgba(255, 255, 255, .35); stroke-width: 1; cursor: pointer; transition: fill .2s; }
+svg.corpo [data-z].on { fill: #FF8FAB; stroke: #FFD1DD; }
+.corpo-chips { justify-content: center; margin-top: 8px; }
+.corpo-chips .chip { background: rgba(255, 255, 255, .08); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, .16); }
+.corpo-chips .chip.on { background: #FF8FAB; color: #2A0F18; border-color: transparent; }
+/* archivio: dettagli del pensiero */
+.av-extra { margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; opacity: .9; }
+.archivio-voce.chiusa .av-extra { filter: blur(5px); }
+/* Home: il passo da fare oggi */
+.promemoria-passi { padding: 12px 14px; margin-bottom: 14px; display: grid; gap: 6px; }
+.pp-riga { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pp-riga p { margin: 0; font-weight: 600; line-height: 1.35; }
+.pp-riga .btn { flex: none; }

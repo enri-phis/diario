@@ -584,6 +584,7 @@ function viewOggi(el) {
   </section>
   ${SYNC.serveGestoBackup ? `<button class="banner banner-btn" data-backup-gesto><span style="font-size:22px">☁️</span><div><b>Aggiorna il backup su iCloud</b>Il computer chiede il permesso di scrivere nella cartella: tocca qui.</div></button>` : ''}
   ${serveBk && !SYNC.cfg ? `<div class="banner"><span style="font-size:22px">💾</span><div><b>Fai un backup</b>${ultimoBk ? 'L’ultimo è di più di un mese fa.' : 'Il diario vive solo su questo dispositivo.'}</div><a class="btn dark sm" href="#impostazioni">Vai</a></div>` : ''}
+  ${typeof htmlPromemoriaPassi === 'function' ? htmlPromemoriaPassi() : ''}
   ${htmlSettimana(oggi)}
   ${ricordi.length ? htmlStorie(ricordi) : ''}
   <section class="bento">
@@ -1032,6 +1033,7 @@ function viewSvuota(el, arg) {
   let fase = st && st.text && st.text.trim() ? 'scrivi' : 'inizio';
   if (!st) st = { text: '', prima: 5, inizio: Date.now() };
   let timer = null, spuntoT = null;
+  let salvata = null;
   const fermaTimer = () => { clearInterval(timer); clearInterval(spuntoT); timer = spuntoT = null; };
   alUscita(fermaTimer);
   const salvaB = debounce(() => { if (st.text.trim()) ls.set(SV_BOZZA, st); }, 400);
@@ -1049,10 +1051,12 @@ function viewSvuota(el, arg) {
         <p>Scrivi tutto, senza filtri e senza rileggere. Quello che scrivi qui resta qui, lontano dal diario.</p></div>
       <div class="sfera"></div>
       ${htmlTensione('Quanta tensione senti adesso?', st.prima)}
+      ${typeof htmlCorpo === 'function' ? htmlCorpo(st.corpo || []) : ''}
       <div class="sv-azioni"><button class="btn white block" data-az="inizia">Inizia a scrivere</button>
         <button class="btn glass block" data-az="respira">${ICON.respira} Prima respira un minuto</button></div>
       <a class="vetro sv-link" href="#svuota/archivio">${ICON.archivio}<div><b>Archivio</b><small>${n ? `${n} ${n === 1 ? 'pensiero messo qui' : 'pensieri messi qui'}${delta != null && delta > 0 ? ` · tensione −${num(delta)} in media` : ''}` : 'Ancora vuoto'}</small></div><span class="vai">${ICON.avanti}</span></a>`;
       collegaTensione(el, n => { st.prima = n; });
+      if (typeof collegaCorpo === 'function') collegaCorpo(el, z => { st.corpo = z; });
     } else if (fase === 'scrivi') {
       el.innerHTML = `<div class="calma-sfondo"></div>
       <div class="sv-scrivi">
@@ -1099,6 +1103,7 @@ function viewSvuota(el, arg) {
         <h1 class="display">Fatto. <em>È fuori.</em></h1><p>${msg}</p>
         <div class="delta"><div><b>${st.prima}</b><small>prima</small></div><span class="freccia">→</span><div><b>${st.dopo}</b><small>dopo</small></div></div>
         <div class="sv-azioni">${d < 0 ? `<button class="btn white block" data-az="respira">${ICON.respira} Respira un minuto</button>` : ''}
+          ${typeof smontaPensiero === 'function' ? `<div class="sv-strumenti"><button class="btn glass block" data-az="smonta">🧩 Smonta il pensiero</button><button class="btn glass block" data-az="agire">🌱 Posso farci qualcosa?</button></div>` : ''}
           <a class="btn ${d < 0 ? 'glass' : 'white'} block" href="#oggi">Torna a oggi</a>
           <button class="btn glass block" data-az="ancora">Scrivi ancora</button></div></div>`;
     }
@@ -1108,6 +1113,8 @@ function viewSvuota(el, arg) {
     const b = ev.target.closest('[data-az]');
     if (!b) return;
     const az = b.dataset.az;
+    if (az === 'smonta' && salvata) return smontaPensiero(salvata);
+    if (az === 'agire' && salvata) return agirePensiero(salvata);
     if (az === 'respira') return respira();
     if (az === 'inizia') { st.inizio = Date.now(); fase = 'scrivi'; return disegna(); }
     if (az === 'esci') { salvaB.flush(); if (st.text.trim()) toast('Ho tenuto da parte quello che hai scritto'); location.hash = '#oggi'; return; }
@@ -1118,7 +1125,8 @@ function viewSvuota(el, arg) {
     if (az === 'torna') { fase = 'scrivi'; return disegna(); }
     if (az === 'conserva') {
       const testo = st.text.trim();
-      const voce = { id: 's' + uid(), created: st.inizio || Date.now(), finito: Date.now(), text: testo, prima: st.prima, dopo: st.dopo, parole: testo.split(/\s+/).length };
+      const voce = { id: 's' + uid(), created: st.inizio || Date.now(), finito: Date.now(), text: testo, prima: st.prima, dopo: st.dopo, parole: testo.split(/\s+/).length, corpo: st.corpo || [] };
+      salvata = voce;
       await DB.put('dumps', voce);
       S.dumps.push(voce);
       ls.del(SV_BOZZA);
@@ -1141,13 +1149,16 @@ function svuotaArchivio(el) {
     const dt = new Date(d.created);
     return `<article class="vetro archivio-voce chiusa" data-id="${d.id}">
       <div class="av-testa"><span>${cap(fmtData(isoDate(dt), { anno: 'auto' }))} · ${pad(dt.getHours())}:${pad(dt.getMinutes())}</span><span class="t">${d.prima} → ${d.dopo ?? '–'}</span></div>
-      <p>${esc(d.text || '')}</p>
-      <div class="av-az"><button class="btn glass sm" data-az="elimina">${ICON.cestino} Elimina</button></div></article>`;
+      <p>${esc(d.text || '')}</p>${typeof htmlExtraPensiero === 'function' ? htmlExtraPensiero(d) : ''}
+      <div class="av-az">${typeof smontaPensiero === 'function' ? `<button class="btn glass sm" data-az="smonta">🧩 Smonta</button><button class="btn glass sm" data-az="agire">🌱 Posso farci qualcosa?</button>` : ''}<button class="btn glass sm" data-az="elimina">${ICON.cestino} Elimina</button></div></article>`;
   }).join('') : `<div class="empty"><div class="big">🌙</div><h3>Niente qui, per ora</h3><p>Quando svuoti la testa, quello che scrivi finisce qui.</p></div>`}</div>`;
   $$('.av-az svg', el).forEach(s => { s.style.width = '16px'; s.style.height = '16px'; });
   el.addEventListener('click', async ev => {
     const art = ev.target.closest('.archivio-voce');
     if (!art) return;
+    const dd = S.dumps.find(x => x.id === art.dataset.id);
+    if (dd && ev.target.closest('[data-az="smonta"]')) return smontaPensiero(dd, () => route());
+    if (dd && ev.target.closest('[data-az="agire"]')) return agirePensiero(dd, () => route());
     if (ev.target.closest('[data-az="elimina"]')) {
       if (!(await chiedi({ titolo: 'Eliminare questo pensiero?', testo: 'Verrà cancellato per sempre (anche dalle statistiche).', ok: 'Elimina', pericolo: true }))) return;
       await DB.del('dumps', art.dataset.id);
