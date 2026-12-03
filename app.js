@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 const STILI = [
   { k: 'attuale', l: 'Attuale', d: 'Il cielo che cambia con l’ora, le palette di colori', sw: ['#FFB38A', '#F58FAE', '#8A7FE0'], icone: null },
-  { k: 'luce', l: 'Luce', d: 'Come Vetro, con il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'ffa' },
+  { k: 'luce', l: 'Luce', d: 'Come Vetro, con il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
   { k: 'cielo', l: 'Cielo', d: 'Il tuo umore come il cielo', sw: ['#9FD0FF', '#FFD27A', '#FFF1E4'], icone: 'cie' },
   { k: 'vetro', l: 'Vetro', d: 'Widget e pannelli di vetro, come sull’iPhone', sw: ['#8DB6FF', '#D3A6FF', '#FFB89C'], icone: 'ffa' },
   { k: 'aurora', l: 'Aurora', d: 'Scuro e luminoso, per la sera', sw: ['#0D0B1E', '#7C56FF', '#FF6996'], icone: 'for' },
@@ -106,7 +106,9 @@ const setIcone = () => (STILI.find(s => s.k === stileAttivo()) || {}).icone;
 function iconaUmore(m, vuoto = '📝') {
   if (!m) return vuoto;
   const set = setIcone();
-  return set ? `<svg class="ic-u" viewBox="0 0 40 40" role="img" aria-label="${m.l}"><use href="#${set}-${m.v}"/></svg>` : m.e;
+  if (!set) return m.e;
+  const alone = set === 'luc' ? ` luc" style="--gl:${['', '#5257CF', '#7590BE', '#D4AE5E', '#F07B61', '#FF8A4C'][m.v]}` : '';
+  return `<svg class="ic-u${alone}" viewBox="0 0 40 40" role="img" aria-label="${m.l}"><use href="#${set}-${m.v}"/></svg>`;
 }
 
 /* ---------- database ---------- */
