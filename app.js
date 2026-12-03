@@ -85,6 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 const STILI = [
   { k: 'attuale', l: 'Attuale', d: 'Il cielo che cambia con l’ora, le palette di colori', sw: ['#FFB38A', '#F58FAE', '#8A7FE0'], icone: null },
+  { k: 'luce', l: 'Luce', d: 'Come Vetro, con il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'ffa' },
   { k: 'cielo', l: 'Cielo', d: 'Il tuo umore come il cielo', sw: ['#9FD0FF', '#FFD27A', '#FFF1E4'], icone: 'cie' },
   { k: 'vetro', l: 'Vetro', d: 'Widget e pannelli di vetro, come sull’iPhone', sw: ['#8DB6FF', '#D3A6FF', '#FFB89C'], icone: 'ffa' },
   { k: 'aurora', l: 'Aurora', d: 'Scuro e luminoso, per la sera', sw: ['#0D0B1E', '#7C56FF', '#FF6996'], icone: 'for' },
@@ -97,6 +98,9 @@ function stileAttivo() {
   if (imp.stileSera && ok(imp.stileSera)) { const h = new Date().getHours(); if (h >= 20 || h < 5) return imp.stileSera; }
   return base;
 }
+const faseOra = (h = new Date().getHours()) => h < 6 ? 'notte' : h < 9 ? 'alba' : h < 17 ? 'giorno' : h < 20 ? 'tramonto' : 'notte';
+const attrStile = st => st === 'luce' ? 'vetro' : st; // Luce usa l'aspetto di Vetro più il cielo dell'ora
+const notteLuce = () => stileAttivo() === 'luce' && faseOra() === 'notte';
 const setIcone = () => (STILI.find(s => s.k === stileAttivo()) || {}).icone;
 /** La faccina dell'umore nel tema attivo (emoji nel tema Attuale, disegno negli altri) */
 function iconaUmore(m, vuoto = '📝') {
@@ -186,12 +190,13 @@ const PALETTE = [
   { k: 'salvia', l: 'Salvia', g: 'linear-gradient(135deg,#F0D98E,#A9D18C 40%,#57B08F 75%,#2D7F80)' },
 ];
 const scuroDiSistema = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-const temaEffettivo = () => (stileAttivo() === 'aurora' ? 'dark' : imp.tema === 'auto' ? (scuroDiSistema() ? 'dark' : 'light') : imp.tema);
+const temaEffettivo = () => (stileAttivo() === 'aurora' || notteLuce() ? 'dark' : imp.tema === 'auto' ? (scuroDiSistema() ? 'dark' : 'light') : imp.tema);
 function applicaTema() {
   const r = document.documentElement;
   const st = stileAttivo();
-  r.setAttribute('data-stile', st);
-  if (st === 'aurora') r.setAttribute('data-theme', 'dark');
+  r.setAttribute('data-stile', attrStile(st));
+  if (st === 'luce') r.setAttribute('data-luce', faseOra()); else r.removeAttribute('data-luce');
+  if (st === 'aurora' || notteLuce()) r.setAttribute('data-theme', 'dark');
   else if (imp.tema === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', imp.tema);
   r.setAttribute('data-palette', imp.palette || 'tramonto');
   const col = temaEffettivo() === 'dark' ? '#0B0A12' : '#FBF7F3';
@@ -331,7 +336,7 @@ function disegnaTabbar() {
 function route() {
   for (const f of pulizia) { try { f(); } catch (e) { console.error(e); } }
   pulizia = [];
-  if (document.documentElement.getAttribute('data-stile') !== stileAttivo()) applicaTema(); // es. è scattata l'ora del tema della sera
+  { const r = document.documentElement, st = stileAttivo(); if (r.getAttribute('data-stile') !== attrStile(st) || (r.getAttribute('data-luce') || '') !== (st === 'luce' ? faseOra() : '')) applicaTema(); } // es. è scattata l'ora del tema della sera
   const [nome, ...resto] = (location.hash.slice(1) || 'oggi').split('/');
   const arg = resto.join('/');
   const fn = ROUTES[nome] || ROUTES.oggi;
@@ -693,7 +698,7 @@ function disegnaLista() {
 }
 /** la vista del Diario si ricorda per tema: Cielo e Vetro partono dalla griglia, come Instagram */
 const chiaveVista = () => 'diario.vista' + (stileAttivo() === 'attuale' ? '' : '.' + stileAttivo());
-const vistaIniziale = () => ls.get(chiaveVista(), ['cielo', 'vetro'].includes(stileAttivo()) ? 'griglia' : 'feed');
+const vistaIniziale = () => ls.get(chiaveVista(), ['cielo', 'vetro', 'luce'].includes(stileAttivo()) ? 'griglia' : 'feed');
 function viewDiario(el) {
   if (!diarioStato.vistaForzata) diarioStato.vista = vistaIniziale();
   diarioStato.vistaForzata = false;

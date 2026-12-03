@@ -130,6 +130,7 @@ function homeAurora(el, D) {
 function homeTema(el, st) {
   const D = datiHome();
   if (st === 'vetro') homeVetro(el, D);
+  else if (st === 'luce') homeLuce(el, D);
   else if (st === 'aurora') homeAurora(el, D);
   else if (st === 'essenziale') homeEssenziale(el, D);
   else homeCielo(el, D);
@@ -223,6 +224,7 @@ function decoraTensione(el) {
     r.addEventListener('input', aggiorna);
     aggiorna();
   }
+  if (st === 'luce') tensioneMeteo(box, r);
   const sfera = $('.sfera', el), btnR = $('[data-az="respira"]', el);
   if (sfera && btnR) {
     sfera.setAttribute('role', 'button'); sfera.tabIndex = 0;
@@ -351,3 +353,41 @@ document.addEventListener('DOMContentLoaded', () => new MutationObserver(ms => {
   if (stileAttivo() !== 'essenziale') return;
   for (const m of ms) for (const n of m.addedNodes) togliEmoji(n.nodeType === 1 ? n : n.parentElement);
 }).observe(document.body, { childList: true, subtree: true }));
+
+/* =========================================================
+   Luce: Vetro + il cielo che cambia con l'ora, icona viva, Svuotatesta col meteo
+   ========================================================= */
+const FASI_LUCE = { alba: ['🌅', 'alba'], giorno: ['☀️', 'giorno'], tramonto: ['🌇', 'tramonto'], notte: ['🌙', 'notte'] };
+function htmlOrologio() {
+  const d = new Date(), f = faseOra();
+  return `<span class="lu-ora" data-orologio>${FASI_LUCE[f][0]} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${FASI_LUCE[f][1]}</span>`;
+}
+function homeLuce(el, D) {
+  homeVetro(el, D);
+  const testa = $('.t-testa', el);
+  const u = D.umOggi || D.umUltimo || UMORI[3];
+  testa.outerHTML = `<header class="t-testa lu-testa">${htmlOrologio()}${_azioni()}</header>
+    <div class="lu-saluto"><button class="lu-icona" data-lu-icona aria-label="Il tuo umore">${iconaUmore(u)}</button>
+      <div><p class="ve-data">${GIORNI[D.now.getDay()].toUpperCase()} ${D.now.getDate()} ${MESI[D.now.getMonth()].toUpperCase()}</p><h1 class="ve-tit">${D.saluto}${D.nome}</h1></div></div>`;
+  const sv = $('.ve-scuro', el);
+  if (sv) sv.innerHTML = `<small class="t-lab">Svuotatesta</small><svg class="ic-u lu-sole" viewBox="0 0 40 40"><use href="#cie-5"/></svg><b>Svuota la testa</b>`;
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-lu-icona]');
+    if (!b) return;
+    b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
+  });
+  const t = setInterval(() => { const o = $('[data-orologio]', el); if (o) o.outerHTML = htmlOrologio(); if (faseOra() !== document.documentElement.getAttribute('data-luce')) applicaTema(); }, 30000);
+  alUscita(() => clearInterval(t));
+}
+/** Svuotatesta in Luce: da Sereno a Tempesta, con l'icona del cielo accanto al numero */
+const meteoTensione = n => n <= 2 ? 5 : n <= 4 ? 4 : n <= 6 ? 3 : n <= 8 ? 2 : 1;
+function tensioneMeteo(box, r) {
+  const ends = $('.slider-ends', box);
+  if (ends) ends.innerHTML = '<span>Sereno</span><span>Tempesta</span>';
+  const tv = $('#tv', box);
+  if (!tv) return;
+  tv.insertAdjacentHTML('beforebegin', '<svg class="ic-u lu-meteo" viewBox="0 0 40 40"><use href="#cie-3"/></svg>');
+  const ic = $('.lu-meteo use', box);
+  const agg = () => ic.setAttribute('href', '#cie-' + meteoTensione(+r.value));
+  r.addEventListener('input', agg); agg();
+}

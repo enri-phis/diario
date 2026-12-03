@@ -530,3 +530,27 @@ html[data-stile="essenziale"] .t-testa { margin-bottom: 26px; }
 .es-mese i.futuro { opacity: .35; }
 html[data-stile="essenziale"] body.zona-calma .tabbar { background: #1E1E22; border-color: rgba(255, 255, 255, .1); }
 html[data-stile="essenziale"] .storia .anello > div { background: var(--surface-solid); }
+
+/* =========================================================
+   LUCE = Vetro + cielo dell'ora (html[data-stile="vetro"][data-luce="alba|giorno|tramonto|notte"])
+   ========================================================= */
+html:root[data-stile="vetro"][data-luce="alba"] { --t-sfondo: radial-gradient(circle at 15% 6%, #FFC9A6 0, transparent 50%), radial-gradient(circle at 98% 38%, #FFA7BC 0, transparent 46%), radial-gradient(circle at 22% 96%, #B6A0F0 0, transparent 52%), #FBE6E2; }
+html:root[data-stile="vetro"][data-luce="giorno"] { --t-sfondo: radial-gradient(circle at 15% 6%, #8DC4FF 0, transparent 50%), radial-gradient(circle at 98% 38%, #BFE3FF 0, transparent 46%), radial-gradient(circle at 22% 96%, #FFE2C2 0, transparent 52%), #E8F1FF; }
+html:root[data-stile="vetro"][data-luce="tramonto"] { --t-sfondo: radial-gradient(circle at 15% 6%, #FF9E68 0, transparent 50%), radial-gradient(circle at 98% 38%, #FF6F97 0, transparent 46%), radial-gradient(circle at 22% 96%, #7B5ADF 0, transparent 52%), #FFD9C7; }
+html:root[data-stile="vetro"][data-luce="notte"] { --t-sfondo: radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.4px) 7px 5px / 83px 61px, radial-gradient(circle, rgba(255, 255, 255, .45) 0 .8px, transparent 1.2px) 29px 23px / 47px 79px, radial-gradient(circle at 15% 6%, #2D4BB0 0, transparent 48%), radial-gradient(circle at 98% 38%, #5E2F9E 0, transparent 44%), #0B0E22; }
+html[data-luce] .atmosfera { transition: background 1.2s ease; }
+.lu-ora { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--vetro-bordo, var(--line)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); align-self: center; }
+.lu-testa { align-items: center; }
+.lu-saluto { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; }
+.lu-icona { flex: none; border: 0; background: none; padding: 0; cursor: pointer; }
+.lu-icona svg.ic-u { width: 92px; height: 92px; filter: drop-shadow(0 10px 18px rgba(40, 50, 120, .3)); animation: lu-galleggia 6s ease-in-out infinite; }
+.lu-icona.salta svg.ic-u { animation: lu-salta .7s cubic-bezier(.3, 1.6, .5, 1), lu-galleggia 6s ease-in-out .7s infinite; }
+@keyframes lu-galleggia { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(-4deg); } }
+@keyframes lu-salta { 0% { transform: scale(1); } 30% { transform: scale(1.22) rotate(8deg); } 60% { transform: scale(.92) rotate(-6deg); } 100% { transform: scale(1); } }
+.lu-saluto .ve-tit { font-size: 28px; }
+.ve-scuro .lu-sole { width: 46px; height: 46px; }
+/* Svuotatesta: il sole al posto della sfera, tensione da Sereno a Tempesta */
+html[data-luce] .sfera { width: 130px; height: 130px; background: radial-gradient(circle at 40% 36%, #FFF6C2, #FFB547 68%); border: 0; box-shadow: 0 0 0 18px rgba(255, 200, 90, .12), 0 0 0 36px rgba(255, 200, 90, .06), 0 0 70px rgba(255, 190, 80, .6); }
+html[data-luce] .sfera::after { content: none; }
+svg.lu-meteo { width: 70px; height: 64px; display: block; margin: 4px auto -6px; }
+@media (prefers-reduced-motion: reduce) { .lu-icona svg.ic-u { animation: none !important; } }
