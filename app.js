@@ -84,6 +84,8 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
+/** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
+const VERSIONE_APP = 14;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -2205,7 +2207,7 @@ function viewImpostazioni(el) {
     <li>Tocca <b>Condividi</b> → <b>Aggiungi alla schermata Home</b>: si apre come un’app, anche senza internet.</li>
     <li>Nel Diario sul telefono: Impostazioni → <b>Collega a GitHub</b>, con lo stesso repository, la stessa chiave e la stessa frase segreta. I tuoi ricordi arrivano da soli.</li></ol></div></div>
   <div class="gruppo"><div class="card"><button class="voce-imp danger" data-az="cancella"><span class="vi-ico">🗑️</span><span class="vi-txt"><b>Cancella tutto da questo dispositivo</b><small>${SYNC.cfg ? 'Scollega questo dispositivo e svuota il diario qui. Su GitHub e sugli altri dispositivi resta tutto.' : 'Elimina voci, foto, pensieri e 5 minuti da questo dispositivo'}</small></span></button></div></div>
-  <p class="muted" style="text-align:center;font-size:12.5px">Diario · ${SYNC.cfg ? 'sincronizzato con il tuo GitHub privato' : 'tutto resta su questo dispositivo'}</p>`;
+  <p class="muted" style="text-align:center;font-size:12.5px">Diario · ${SYNC.cfg ? 'sincronizzato con il tuo GitHub privato' : 'tutto resta su questo dispositivo'}<br>Versione ${VERSIONE_APP}</p>`;
   disegnaBoxSync(el);
   disegnaBoxCartella(el);
   $$('.voce-imp > svg', el).forEach(s => { s.style.width = '18px'; s.style.height = '18px'; s.style.color = 'var(--faint)'; s.style.flex = 'none'; });
