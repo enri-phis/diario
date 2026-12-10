@@ -939,3 +939,6 @@ body.zona-calma .atmosfera i { opacity: 0; }
 .hero.alba .chip-sync, .hero.giorno .chip-sync { background: rgba(255, 255, 255, .45); border-color: rgba(255, 255, 255, .6); }
 .chip-sync[data-fase="spento"] { display: none; }
 .banner-btn { width: 100%; text-align: left; border: 0; cursor: pointer; color: var(--text); }
+/* pallino colorato al posto dell'emoji per le emozioni piu' fini */
+.emo-p { display: inline-block; width: .62em; height: .62em; border-radius: 50%; background: var(--c); vertical-align: .04em; margin-right: .1em; box-shadow: 0 0 0 .14em color-mix(in srgb, var(--c) 28%, transparent); }
+.be-ico .emo-p { width: 14px; height: 14px; }

@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 26;
+const VERSIONE_APP = 27;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -455,7 +455,7 @@ function htmlMomenti(e) {
 }
 function htmlChipsEmo(keys) {
   const emos = keys.map(k => EMO_MAP[k]).filter(Boolean);
-  return emos.length ? `<div class="chips small">${emos.map(em => `<span class="chip on" style="--cc:${em.c}">${em.e} ${em.l}</span>`).join('')}</div>` : '';
+  return emos.length ? `<div class="chips small">${emos.map(em => `<span class="chip on" style="--cc:${em.c}">${iconaEmo(em)} ${em.l}</span>`).join('')}</div>` : '';
 }
 function htmlPost(e) {
   const m = umoreDi(e.mood);
@@ -736,7 +736,7 @@ function viewDiario(el) {
   <section class="profilo">${classico ? `<div class="avatar ${umAv ? 'avatar-umore' : ''}" ${umAv ? `style="--mc:${umAv.c}" title="Il tuo umore di ${umAvOggi ? 'oggi' : 'l’ultimo giorno scritto'}"` : ''}><span>${umAv ? iconaUmore(umAv) : esc(iniz)}</span></div>` : ''}
     <div class="profilo-num"><div><b>${voci.length}</b><span>voci</span></div><div><b>${nFoto}</b><span>foto</span></div><div><b>${nGiorni}</b><span>giorni</span></div></div></section>
   <div class="cerca ${diarioStato.cerca ? '' : 'hidden'}"><input type="search" id="q" placeholder="Cerca tra i tuoi ricordi…" value="${esc(diarioStato.q)}">
-    <div class="chips small">${EMOZIONI.map(em => `<button class="chip ${diarioStato.emo === em.k ? 'on' : ''}" data-emo="${em.k}" style="--cc:${em.c}">${em.e} ${em.l}</button>`).join('')}</div></div>
+    <div class="chips small">${EMOZIONI.map(em => `<button class="chip ${diarioStato.emo === em.k ? 'on' : ''}" data-emo="${em.k}" style="--cc:${em.c}">${iconaEmo(em)} ${em.l}</button>`).join('')}</div></div>
   ${ricordi.length ? htmlStorie(ricordi) : ''}
   <div class="seg"><button data-vista="feed" class="${diarioStato.vista === 'feed' ? 'on' : ''}" aria-label="Feed">${ICON.feed}</button><button data-vista="griglia" class="${diarioStato.vista === 'griglia' ? 'on' : ''}" aria-label="Griglia">${ICON.griglia}</button><button data-vista="calendario" class="${diarioStato.vista === 'calendario' ? 'on' : ''}" aria-label="Calendario">${ICON.calendario}</button></div>
   <div id="lista"></div>
@@ -862,7 +862,7 @@ function viewEditor(el, id, dataScelta) {
       <div class="umori">${UMORI.map(u => `<button class="umore-btn" data-mood="${u.v}" style="--mc:${u.c}"><span>${iconaUmore(u)}</span><small>${u.l}</small></button>`).join('')}</div></section>
     <section><h3 class="ed-label">Cosa senti?</h3>
       <div class="sugg-box hidden" id="ed-sugg"></div>
-      <div class="chips" id="ed-emo">${EMOZIONI.map(em => `<button class="chip" data-emo="${em.k}" style="--cc:${em.c}">${em.e} ${em.l}</button>`).join('')}</div></section>
+      <div class="chips" id="ed-emo">${EMOZIONI.map(em => `<button class="chip" data-emo="${em.k}" style="--cc:${em.c}">${iconaEmo(em)} ${em.l}</button>`).join('')}</div></section>
     ${typeof htmlEditorExtra === 'function' ? htmlEditorExtra(v) : ''}
     <section><h3 class="ed-label">Foto</h3><div class="foto-strip" id="ed-foto"></div></section>
     <input class="ed-titolo" id="ed-titolo" placeholder="Un titolo per oggi (facoltativo)" maxlength="120">
@@ -886,7 +886,7 @@ function viewEditor(el, id, dataScelta) {
   const disegnaSugg = () => {
     const s = suggerisciEmozioni(testoVoce(v), v.emotions);
     const box = $('#ed-sugg', el);
-    box.innerHTML = s.length ? `<span>✨ Nel testo sento</span>${s.map(k => { const em = EMO_MAP[k]; return `<button class="chip sugg" data-sugg="${k}" style="--cc:${em.c}">${em.e} ${em.l} +</button>`; }).join('')}` : '';
+    box.innerHTML = s.length ? `<span>✨ Nel testo sento</span>${s.map(k => { const em = EMO_MAP[k]; return `<button class="chip sugg" data-sugg="${k}" style="--cc:${em.c}">${iconaEmo(em)} ${em.l} +</button>`; }).join('')}` : '';
     box.classList.toggle('hidden', !s.length);
   };
   const aggiornaSugg = debounce(disegnaSugg, 450);
@@ -1846,7 +1846,7 @@ function barreEmozioni(voci) {
   const max = ord[0][1];
   return `<div class="barre">${ord.map(([k, n]) => {
     const em = EMO_MAP[k];
-    return `<div class="barra-emo"><span class="be-ico">${em.e}</span><div><div class="be-nome">${em.l}</div><div class="be-bar"><i style="width:${(n / max * 100).toFixed(1)}%;--bc:${em.c}"></i></div></div><span class="be-val">${Math.round(n / somma * 100)}%</span></div>`;
+    return `<div class="barra-emo"><span class="be-ico">${iconaEmo(em)}</span><div><div class="be-nome">${em.l}</div><div class="be-bar"><i style="width:${(n / max * 100).toFixed(1)}%;--bc:${em.c}"></i></div></div><span class="be-val">${Math.round(n / somma * 100)}%</span></div>`;
   }).join('')}</div>`;
 }
 function htmlPixel(anno) {

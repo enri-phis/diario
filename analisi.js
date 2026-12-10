@@ -18,8 +18,24 @@ const EMOZIONI = [
   { k: 'rabbia',      l: 'Rabbia',      e: '😠', c: '#E5534B', pos: false, g: 'f' },
   { k: 'stanchezza',  l: 'Stanchezza',  e: '😴', c: '#94A0B8', pos: false, g: 'f' },
   { k: 'solitudine',  l: 'Solitudine',  e: '🍂', c: '#B08968', pos: false, g: 'f' },
+  // emozioni piu' fini, assegnate da Claude quando legge il diario (campo emoClaude); niente emoji: pallino colorato. pos: null = ne' positiva ne' negativa
+  { k: 'divertimento',   l: 'Divertimento',   e: '', c: '#FF9F43', pos: true,  g: 'm' },
+  { k: 'connessione',    l: 'Connessione',    e: '', c: '#2EC4B6', pos: true,  g: 'f' },
+  { k: 'tenerezza',      l: 'Tenerezza',      e: '', c: '#FF8FB1', pos: true,  g: 'f' },
+  { k: 'meraviglia',     l: 'Meraviglia',     e: '', c: '#4DA3FF', pos: true,  g: 'f' },
+  { k: 'curiosita',      l: 'Curiosità',      e: '', c: '#8BC34A', pos: true,  g: 'f' },
+  { k: 'sollievo',       l: 'Sollievo',       e: '', c: '#6CCBA5', pos: true,  g: 'm' },
+  { k: 'desiderio',      l: 'Desiderio',      e: '', c: '#E0457B', pos: null,  g: 'm' },
+  { k: 'nostalgia',      l: 'Nostalgia',      e: '', c: '#9C8FD6', pos: false, g: 'f' },
+  { k: 'preoccupazione', l: 'Preoccupazione', e: '', c: '#B07CE8', pos: false, g: 'f' },
+  { k: 'insicurezza',    l: 'Insicurezza',    e: '', c: '#7C8DB5', pos: false, g: 'f' },
+  { k: 'disagio',        l: 'Disagio',        e: '', c: '#C98A6B', pos: false, g: 'm' },
+  { k: 'delusione',      l: 'Delusione',      e: '', c: '#7D8896', pos: false, g: 'f' },
+  { k: 'spavento',       l: 'Spavento',       e: '', c: '#E8745B', pos: false, g: 'm' },
 ];
 const EMO_MAP = Object.fromEntries(EMOZIONI.map(e => [e.k, e]));
+/** Simbolo di un'emozione: l'emoji se c'e', altrimenti un pallino del suo colore */
+const iconaEmo = em => em.e || `<i class="emo-p" style="--c:${em.c}"></i>`;
 
 /* Lessico: radice = la parola inizia così; "parola$" = parola esatta;
    con uno spazio = frase (cercata nel testo normalizzato). */
@@ -127,8 +143,13 @@ function profiloVoce(e) {
   if (m && m.chiave === chiave) return m.p;
   const p = {};
   for (const k of (e.emotions || [])) p[k] = (p[k] || 0) + 2;
-  const t = analizzaTesto(testoVoce(e));
-  for (const k in t) p[k] = (p[k] || 0) + Math.min(t[k], 3);
+  if (e.emoClaude && typeof e.emoClaude === 'object') {
+    // letta da Claude: intensita' 1-5 per emozione (sostituisce il riconoscimento a parole)
+    for (const k in e.emoClaude) if (EMO_MAP[k]) p[k] = (p[k] || 0) + 0.6 * Math.max(0, Math.min(5, +e.emoClaude[k] || 0));
+  } else {
+    const t = analizzaTesto(testoVoce(e));
+    for (const k in t) p[k] = (p[k] || 0) + Math.min(t[k], 3);
+  }
   _memoProfilo.set(e.id, { chiave, p });
   return p;
 }
@@ -138,7 +159,7 @@ function umoreVoce(e) {
   if (e.mood) return e.mood;
   const p = profiloVoce(e);
   let pos = 0, neg = 0;
-  for (const k in p) { const em = EMO_MAP[k]; if (!em) continue; if (em.pos) pos += p[k]; else neg += p[k]; }
+  for (const k in p) { const em = EMO_MAP[k]; if (!em) continue; if (em.pos) pos += p[k]; else if (em.pos === false) neg += p[k]; }
   if (pos + neg === 0) return null;
   return Math.max(1, Math.min(5, 3 + 2 * (pos - neg) / (pos + neg + 1)));
 }
@@ -234,7 +255,7 @@ function cosaHoNotato(voci) {
         ? `A ${_meseLabel(g.inizio, conAnno)}`
         : `Tra ${_meseLabel(g.inizio, conAnno && g.inizio.slice(0, 4) !== g.fine.slice(0, 4))} e ${_meseLabel(g.fine, conAnno)}`;
       const verbo = em.g === 'm' ? 'c’è stato più' : 'c’è stata più';
-      out.push({ ico: em.e, t: `${quando} ${verbo} <b>${em.l.toLowerCase()}</b> del solito.`, c: em.c });
+      out.push({ ico: iconaEmo(em), t: `${quando} ${verbo} <b>${em.l.toLowerCase()}</b> del solito.`, c: em.c });
     });
   }
 
@@ -283,7 +304,7 @@ function cosaHoNotato(voci) {
   const ordTot = Object.entries(tot).sort((a, b) => b[1] - a[1]);
   if (ordTot.length) {
     const em = EMO_MAP[ordTot[0][0]];
-    out.push({ ico: em.e, t: `In questo periodo l’emozione che torna più spesso è <b>${em.l.toLowerCase()}</b>.`, c: em.c });
+    out.push({ ico: iconaEmo(em), t: `In questo periodo l’emozione che torna più spesso è <b>${em.l.toLowerCase()}</b>.`, c: em.c });
   }
 
   return out.length ? out : [{ ico: '🌿', t: 'Per ora il tuo umore è stato abbastanza stabile: nessun periodo si distingue dagli altri.' }];
@@ -335,7 +356,7 @@ function _valenza(testo) {
   let pos = 0, neg = 0, top = null, topN = 0;
   for (const k in a) {
     const em = EMO_MAP[k]; if (!em) continue;
-    if (em.pos) pos += a[k]; else neg += a[k];
+    if (em.pos) pos += a[k]; else if (em.pos === false) neg += a[k];
     if (a[k] > topN) { top = k; topN = a[k]; }
   }
   return { v: pos - neg, pos, neg, a, top };
@@ -386,7 +407,7 @@ function fraseGiorno(voci) {
     const best = segnati.slice().sort((a, b) => b.v - a.v)[0];
     frase = (_APERTURA_POS[posTop] || 'Una bella giornata') + (best ? dettaglio(best, true).replace(/^ (con|al|in|a|all)/, ', soprattutto $1') : '');
   } else if (tot.v < 0 || (!segnati.length && umore != null && umore <= 2.4)) {
-    const negTop = emozioni.find(k => EMO_MAP[k] && !EMO_MAP[k].pos);
+    const negTop = emozioni.find(k => EMO_MAP[k] && EMO_MAP[k].pos === false);
     const worst = segnati.slice().sort((a, b) => a.v - b.v)[0];
     frase = (_APERTURA_NEG[negTop] || 'Una giornata pesante') + (worst ? dettaglio(worst).replace(/^ (con|al|in|a|all)/, ', soprattutto $1') : '');
   } else {
@@ -406,7 +427,7 @@ function fraseGiorno(voci) {
 function etichettaUmore(voci) {
   const r = fraseGiorno(voci);
   if (!r || !r.emozioni.length) return r && r.umore ? null : null;
-  const pos = r.emozioni.find(k => EMO_MAP[k] && EMO_MAP[k].pos), neg = r.emozioni.find(k => EMO_MAP[k] && !EMO_MAP[k].pos);
+  const pos = r.emozioni.find(k => EMO_MAP[k] && EMO_MAP[k].pos), neg = r.emozioni.find(k => EMO_MAP[k] && EMO_MAP[k].pos === false);
   const nome = k => EMO_MAP[k].l.toLowerCase();
   if (pos && neg) return `${EMO_MAP[pos].l}, un po’ di ${nome(neg)}`;
   return EMO_MAP[pos || neg].l;
