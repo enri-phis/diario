@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 24;
+const VERSIONE_APP = 25;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -2185,6 +2185,8 @@ function viewImpostazioni(el) {
   <div class="gruppo"><h3>Aspetto</h3><div class="card">
     <label class="voce-imp"><span class="vi-ico">🌅</span><span class="vi-txt"><b>Cielo</b><small>Automatico cambia con l’ora; puoi anche fissarlo (o tocca l’ora nella Home)</small></span>
       <select id="imp-luce-fase">${[['auto', 'Automatico'], ['giorno', 'Giorno'], ['notte', 'Notte']].map(([k, l]) => `<option value="${k}" ${(imp.luceFase || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <label class="voce-imp"><span class="vi-ico">🏠</span><span class="vi-txt"><b>Home</b><small>Pulita = solo saluto e pulsanti · Con simbolo = al centro il simbolo grande del tuo umore, che si muove</small></span>
+      <select id="imp-home">${[['', 'Pulita'], ['1', 'Con simbolo']].map(([k, l]) => `<option value="${k}" ${(imp.homeSimbolo ? '1' : '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <div class="voce-imp" style="border-bottom:0"><span class="vi-ico">🌗</span><span class="vi-txt"><b>Chiaro o scuro</b><small>Auto = come il sistema · di notte è sempre scuro</small></span><div class="seg-mini">${[['auto', 'Auto'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, l]) => `<button data-tema="${k}" class="${imp.tema === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
   </div></div>
   <div class="gruppo"><h3>Tu</h3><div class="card">
@@ -2222,6 +2224,7 @@ function viewImpostazioni(el) {
   nome.addEventListener('input', debounce(() => { imp.nome = nome.value.trim(); syncSegnaImpostazioni(); }, 400));
   $('#imp-file', el).addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importaBackup(f); ev.target.value = ''; });
   $('#imp-luce-fase', el).addEventListener('change', ev => { imp.luceFase = ev.target.value; salvaImp(); applicaTema(); });
+  $('#imp-home', el).addEventListener('change', ev => { imp.homeSimbolo = ev.target.value === '1'; salvaImp(); toast(imp.homeSimbolo ? 'Home con il simbolo al centro' : 'Home pulita'); });
   el.addEventListener('click', async ev => {
     const t = ev.target.closest('[data-az],[data-tema],[data-palette],[data-stile]');
     if (!t) return;

@@ -629,3 +629,8 @@ html[data-luce="notte"] .lu-ic { color: #C9D6FF; background: rgba(255, 255, 255,
 .banner-lettera .lt-ico.lu-ic { width: 46px; height: 46px; font-size: inherit; flex: none; }
 .banner-lettera .lt-ico svg { width: 26px; height: 26px; }
 .banner-lettera .lu-ok { right: 1px; top: 1px; background: #F0647A; }
+/* Home "con simbolo" (scelta in Impostazioni): icona grande dell'umore di oggi al centro */
+.lu-bolla.con-simbolo { margin: 6px 0 18px; }
+.lu-bolla.con-simbolo .ve-tit { font-size: 28px; margin: 2px 0 0; }
+.lu-icona { flex: none; border: 0; background: none; padding: 10px; cursor: pointer; }
+.lu-icona svg.ic-u { width: 132px; height: 132px; filter: drop-shadow(0 0 16px var(--gl, rgba(40, 50, 120, .3))); }

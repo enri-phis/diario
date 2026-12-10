@@ -385,10 +385,12 @@ function luIcone() { return {
 function homeLuce(el, D) {
   // Tutto al centro: ora piccola in alto, saluto, tre pulsanti. (Il simbolo grande dell’umore è stato tolto il 10/12.)
   // La frase di ieri va in fondo, e solo se ieri hai scritto.
+  const sim = !!imp.homeSimbolo, u = D.umOggi || D.umUltimo || UMORI[3]; // Home "con simbolo": icona grande dell'umore di oggi
   const ieri = spostaGiorni(D.oggi, -1);
   el.innerHTML = `
   <header class="t-testa lu-testa">${htmlOrologio()}${_azioni()}</header>
-  <section class="lu-bolla">
+  <section class="lu-bolla${sim ? ' con-simbolo' : ''}">
+    ${sim ? `<button class="lu-icona" data-lu-icona aria-label="Il tuo umore: ${u.l}">${iconaUmore(u)}</button>` : ''}
     <p class="ve-data">${GIORNI[D.now.getDay()].toUpperCase()} ${D.now.getDate()} ${MESI[D.now.getMonth()].toUpperCase()}</p>
     <h1 class="ve-tit">${D.saluto}${D.nome}</h1>
   </section>
@@ -401,7 +403,40 @@ function homeLuce(el, D) {
   ${_ricordi(D)}
   ${D.fr && D.giornoFrase === ieri ? `<a class="ve-g lu-ieri" href="#voce/${D.vociF[0].id}"><small class="t-lab">Ieri, in una frase</small><div class="ve-riga">${iconaUmore(D.umF, '')}<p>${esc(D.fr.frase)}</p></div></a>` : ''}`;
   idrataFoto(el);
-  el.addEventListener('click', ev => { if (ev.target.closest('[data-orologio]')) cambiaFaseLuce(); });
+  if (imp.homeSimbolo) {
+  // movimento fatto in JS (Web Animations): funziona anche con "Riduci movimento" attivo sull'iPhone
+  const ic = $('.lu-icona svg', el);
+  // galleggia: su e giù ben visibile, ondeggia a destra e sinistra e "respira"
+  const galla = ic && ic.animate ? ic.animate([
+    { transform: 'translateY(0) rotate(0) scale(1)' },
+    { transform: 'translateY(-16px) rotate(-7deg) scale(1.04)', offset: .3 },
+    { transform: 'translateY(-4px) rotate(2deg) scale(1.01)', offset: .55 },
+    { transform: 'translateY(-14px) rotate(7deg) scale(1.04)', offset: .8 },
+    { transform: 'translateY(0) rotate(0) scale(1)' }],
+    { duration: 4200, iterations: Infinity, easing: 'ease-in-out' }) : null;
+  let verso = 1, inGiro = false;
+  el.addEventListener('click', ev => {
+    if (ev.target.closest('[data-orologio]')) { cambiaFaseLuce(); return; }
+    const b = ev.target.closest('[data-lu-icona]');
+    if (!b || !ic || !ic.animate || inGiro) return;
+    inGiro = true;
+    if (galla) galla.cancel();
+    // al tocco: si schiaccia, salta girando su se stessa (una volta a destra, una a sinistra), atterra e rimbalza
+    const g = 360 * verso; verso = -verso;
+    const s = ic.animate([
+      { transform: 'translateY(0) rotate(0) scale(1, 1)', easing: 'ease-out' },
+      { transform: 'translateY(6px) rotate(0) scale(1.15, .85)', offset: .12, easing: 'cubic-bezier(.2, .8, .4, 1)' },
+      { transform: `translateY(-46px) rotate(${g * .55}deg) scale(.95, 1.08)`, offset: .45, easing: 'cubic-bezier(.5, 0, .8, .4)' },
+      { transform: `translateY(0) rotate(${g}deg) scale(1.12, .88)`, offset: .72, easing: 'ease-out' },
+      { transform: `translateY(-10px) rotate(${g}deg) scale(.97, 1.03)`, offset: .86, easing: 'ease-in' },
+      { transform: `translateY(0) rotate(${g}deg) scale(1, 1)` }],
+      { duration: 1100 });
+    s.onfinish = () => { inGiro = false; if (galla) galla.play(); };
+    if (navigator.vibrate) navigator.vibrate(12);
+  });
+  } else {
+    el.addEventListener('click', ev => { if (ev.target.closest('[data-orologio]')) cambiaFaseLuce(); });
+  }
   const t = setInterval(() => { const o = $('[data-orologio]', el); if (o) o.outerHTML = htmlOrologio(); if (faseOra() !== document.documentElement.getAttribute('data-luce')) applicaTema(); }, 30000);
   alUscita(() => clearInterval(t));
 }
