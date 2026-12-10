@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 22;
+const VERSIONE_APP = 23;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];

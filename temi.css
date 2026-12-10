@@ -619,5 +619,6 @@ html[data-stile="cielo"] body:not(.zona-calma), html[data-stile="vetro"] body:no
 /* Home Luce: i tre pulsanti hanno la stessa icona a linea dentro un cerchio dello stesso colore */
 .lu-pills .lu-ic { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #1B7F78; background: rgba(27, 127, 120, .13); }
 .lu-pills .lu-ic svg { width: 32px; height: 32px; stroke-width: 1.5; }
+.lu-pills .lu-ic svg path { stroke-width: 1.8; }
 .lu-pills .lu-ok { position: absolute; right: -1px; top: -1px; width: 12px; height: 12px; border-radius: 50%; background: #2FBF8A; border: 2px solid var(--bg, #fff); }
 html[data-luce="notte"] .lu-pills .lu-ic { color: #C9D6FF; background: rgba(255, 255, 255, .1); }

@@ -374,9 +374,9 @@ function cambiaFaseLuce() {
   const o = $('[data-orologio]'); if (o) o.outerHTML = htmlOrologio();
   toast(imp.luceFase === 'auto' ? 'Cielo automatico: cambia con l’ora' : `Cielo fisso: ${imp.luceFase}`);
 }
-/** Icone dei tre pulsanti della Home: cerchi che si intersecano, stilizzate, diverse da quelle della barra in basso */
+/** Icone dei tre pulsanti della Home: Scrivi = un semplice più, Svuota e 5 minuti = cerchi che si intersecano; stilizzate, diverse da quelle della barra in basso */
 function luIcone() { return {
-  scrivi: svg('<circle cx="12" cy="7.6" r="4.6"/><circle cx="12" cy="16.4" r="4.6"/><circle cx="7.6" cy="12" r="4.6"/><circle cx="16.4" cy="12" r="4.6"/>'),
+  scrivi: svg('<path d="M12 5v14M5 12h14"/>'),
   svuota: svg('<circle cx="8" cy="12" r="5.6"/><circle cx="14.6" cy="12" r="3.6"/><circle cx="19.4" cy="12" r="1.8"/>'),
   cinque: svg('<circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/>')
 }; }
