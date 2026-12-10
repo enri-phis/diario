@@ -14,7 +14,9 @@ function datiHome() {
   const scritte = d => vociDelGiorno(d).filter(e => !soloUmore(e)); // le pagine vere, senza i check-in veloci
   const giornoFrase = pagine().some(e => e.date === ieri) ? ieri : (vociOrdinate().find(e => e.date < oggi) || {}).date || null;
   const vociF = giornoFrase ? scritte(giornoFrase) : [];
-  const fr = vociF.length ? fraseGiorno(vociF) : null;
+  // la frase della giornata non è più generata in automatico: c'è solo se l'ha scritta Claude (campo `riassunto` della pagina)
+  const conR = vociF.find(e => (e.riassunto || '').trim());
+  const fr = conR ? { frase: conR.riassunto.trim() } : null;
   const umoreGiorno = umoreDelGiorno;
   const etichettaF = !giornoFrase ? '' : giornoFrase === ieri ? 'Ieri, in una frase' : `${cap(fmtData(giornoFrase))}, in una frase`;
   const sett = [];

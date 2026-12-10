@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 14;
+const VERSIONE_APP = 15;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -462,7 +462,7 @@ function htmlPost(e) {
       <div class="post-meta"><b>${esc(cap(fmtData(e.date)))}</b><small>${meta || (m ? m.l : '')}</small></div>
       <button class="icon-btn flat fav ${e.fav ? 'on' : ''}" data-az="fav" aria-label="Preferito">${ICON.cuore}</button></header>
     ${foto.length ? htmlCarosello(foto, 'full') : ''}
-    <div class="post-body">${e.title ? `<h3 class="post-title">${esc(e.title)}</h3>` : ''}${(e.text || '').length > 160 ? `<p class="post-frase">${esc(fraseVoce(e).frase)}</p>` : ''}${e.text ? `<p class="post-text clamp">${esc(e.text)}</p>` : ''}${htmlMomenti(e)}${htmlChipsEmo(e.emotions || [])}${typeof htmlTagVoce === 'function' ? htmlTagVoce(e) : ''}</div>
+    <div class="post-body">${e.title ? `<h3 class="post-title">${esc(e.title)}</h3>` : ''}${(e.riassunto || '').trim() ? `<p class="post-frase">${esc(e.riassunto.trim())}</p>` : ''}${e.text ? `<p class="post-text clamp">${esc(e.text)}</p>` : ''}${htmlMomenti(e)}${htmlChipsEmo(e.emotions || [])}${typeof htmlTagVoce === 'function' ? htmlTagVoce(e) : ''}</div>
   </article>`;
 }
 function htmlTile(e) {
@@ -771,7 +771,7 @@ function viewVoce(el, id) {
   if (!e) { el.innerHTML = `<div class="empty"><div class="big">🍃</div><h3>Questa voce non c’è più</h3><a class="btn ghost" href="#diario" style="margin-top:14px">Torna al diario</a></div>`; return; }
   if (typeof vuoleStoria === 'function' && vuoleStoria(id)) return voceStoria(el, e); // Aurora: la pagina come una storia
   const m = umoreDi(e.mood);
-  const fr = (e.text || '').length > 60 ? fraseVoce(e) : null;
+  const fr = (e.riassunto || '').trim() ? { frase: e.riassunto.trim() } : null; // frase scritta da Claude, non più automatica
   const foto = e.photos || [];
   const scelte = e.emotions || [];
   const rilevate = Object.entries(analizzaTesto(testoVoce(e))).filter(([k]) => !scelte.includes(k)).sort((a, b) => b[1] - a[1]).map(([k]) => k);
