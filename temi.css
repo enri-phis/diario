@@ -534,9 +534,7 @@ html[data-stile="essenziale"] .storia .anello > div { background: var(--surface-
 /* =========================================================
    LUCE = Vetro + cielo dell'ora (html[data-stile="vetro"][data-luce="alba|giorno|tramonto|notte"])
    ========================================================= */
-html:root[data-stile="vetro"][data-luce="alba"] { --t-sfondo: radial-gradient(circle at 15% 6%, #FFC9A6 0, transparent 50%), radial-gradient(circle at 98% 38%, #FFA7BC 0, transparent 46%), radial-gradient(circle at 22% 96%, #B6A0F0 0, transparent 52%), #FBE6E2; }
 html:root[data-stile="vetro"][data-luce="giorno"] { --t-sfondo: radial-gradient(circle at 15% 6%, #8DC4FF 0, transparent 50%), radial-gradient(circle at 98% 38%, #BFE3FF 0, transparent 46%), radial-gradient(circle at 22% 96%, #FFE2C2 0, transparent 52%), #E8F1FF; }
-html:root[data-stile="vetro"][data-luce="tramonto"] { --t-sfondo: radial-gradient(circle at 15% 6%, #FF9E68 0, transparent 50%), radial-gradient(circle at 98% 38%, #FF6F97 0, transparent 46%), radial-gradient(circle at 22% 96%, #7B5ADF 0, transparent 52%), #FFD9C7; }
 html:root[data-stile="vetro"][data-luce="notte"] { --t-sfondo: radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.4px) 7px 5px / 83px 61px, radial-gradient(circle, rgba(255, 255, 255, .45) 0 .8px, transparent 1.2px) 29px 23px / 47px 79px, radial-gradient(circle at 15% 6%, #2D4BB0 0, transparent 48%), radial-gradient(circle at 98% 38%, #5E2F9E 0, transparent 44%), #0B0E22; }
 html[data-luce] .atmosfera { transition: background 1.2s ease; }
 .lu-ora { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--vetro-bordo, var(--line)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); align-self: center; }
@@ -553,8 +551,6 @@ html[data-luce] .atmosfera { transition: background 1.2s ease; }
 .lu-ieri { margin-top: 14px; text-decoration: none; }
 /* icone Luce: alone del loro colore (come Aura) */
 svg.ic-u.luc { overflow: visible; filter: drop-shadow(0 0 3px var(--gl)); }
-.lu-icona { flex: none; border: 0; background: none; padding: 10px; cursor: pointer; }
-.lu-icona svg.ic-u { width: 132px; height: 132px; filter: drop-shadow(0 0 16px var(--gl, rgba(40, 50, 120, .3))); }
 /* Svuotatesta: il sole al posto della sfera, tensione da Sereno a Tempesta */
 html[data-luce] .sfera { width: 130px; height: 130px; background: radial-gradient(circle at 40% 36%, #FFF6C2, #FFB547 68%); border: 0; box-shadow: 0 0 0 18px rgba(255, 200, 90, .12), 0 0 0 36px rgba(255, 200, 90, .06), 0 0 70px rgba(255, 190, 80, .6); }
 html[data-luce] .sfera::after { content: none; }
@@ -571,9 +567,6 @@ svg.lu-meteo { width: 70px; height: 64px; display: block; margin: 4px auto -6px;
 .ck-energie { display: grid; gap: 8px; margin: 12px 0; }
 .ck-energie .btn { justify-content: flex-start; gap: 12px; }
 .ck-barre { letter-spacing: 1px; color: var(--accent); font-size: 13px; }
-/* Luce: scritte leggibili sul cielo del tramonto (fondo viola/rosa) */
-html:root[data-stile="vetro"][data-luce="tramonto"]:not([data-theme="dark"]) { --muted: #3F3552; --faint: #6E6283; --surface: rgba(255, 255, 255, .62); --text: #120E22; }
-html:root[data-stile="vetro"][data-luce="alba"]:not([data-theme="dark"]) { --muted: #47405A; --surface: rgba(255, 255, 255, .55); }
 html[data-luce="notte"] .lu-sotto, html[data-luce="notte"] .ve-data { color: #C9CEEA; }
 .lu-ora { color: var(--text); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 /* Storie: anello e sfondo del colore dell'umore, etichetta su una riga */
@@ -613,3 +606,15 @@ html[data-stile="cielo"] body:not(.zona-calma), html[data-stile="vetro"] body:no
 .tile-pagina span svg.ic-u { width: 18px; height: 18px; }
 .tile-pagina p { font-size: 11.5px; line-height: 1.35; -webkit-line-clamp: 7; text-align: left;
   -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+/* Sincronizzazione: un puntino nell'intestazione (verde = allineato). Il testo completo sta in Impostazioni. */
+.sync-punto { width: 10px; height: 10px; border-radius: 50%; background: #9AA0B5; align-self: center; margin-right: 4px; flex: none; box-shadow: 0 0 0 4px transparent; }
+.sync-punto[data-fase="ok"] { background: #2FBF8A; }
+.sync-punto[data-fase="in-attesa"] { background: #F0B544; }
+.sync-punto[data-fase="in-corso"] { background: #5B8DEF; animation: sync-pulsa 1.2s ease-in-out infinite; }
+.sync-punto[data-fase="errore"] { background: #EF5B5B; }
+.sync-punto[data-fase="spento"] { display: none; }
+@keyframes sync-pulsa { 50% { opacity: .35; } }
+/* Home Luce senza simbolo centrale: ora e saluto in alto, ben leggibili */
+.lu-bolla { margin: 34px 0 26px; }
+.lu-bolla .ve-tit { font-size: 34px; }
+.lu-bolla .ve-data { margin-top: 0; }

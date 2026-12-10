@@ -45,11 +45,10 @@ function _testo5(D) {
   return D.sera ? 'stasera ci sono 5 minuti' : 'tocca alla mattina';
 }
 function _azioni(conTema = true) {
-  return `<div class="top-actions">${conTema ? btnTema() : ''}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div>`;
+  return `<div class="top-actions">${SYNC.cfg ? `<a href="#impostazioni" class="sync-punto" data-sync-punto data-fase="${SYNC.fase}" aria-label="Sincronizzazione" title="Sincronizzazione"></a>` : ''}${conTema ? btnTema() : ''}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div>`;
 }
 function _avvisi(checkin = true) {
   return `${typeof htmlPromemoriaPassi === 'function' ? htmlPromemoriaPassi() : ''}${checkin && typeof htmlCheckin === 'function' ? htmlCheckin() : ''}
-  ${SYNC.cfg ? `<a href="#impostazioni" class="chip-sync t-sync" data-sync-stato data-fase="${SYNC.fase}">${TESTI_SYNC[SYNC.fase] || ''}</a>` : ''}
   ${SYNC.serveGestoBackup ? `<button class="banner banner-btn" data-backup-gesto><span style="font-size:22px">☁️</span><div><b>Aggiorna il backup su iCloud</b>Il computer chiede il permesso di scrivere nella cartella: tocca qui.</div></button>` : ''}`;
 }
 function _ricordi(D, titolo = 'Ricordi') {
@@ -360,14 +359,14 @@ document.addEventListener('DOMContentLoaded', () => new MutationObserver(ms => {
 /* =========================================================
    Luce: Vetro + il cielo che cambia con l'ora, icona viva, Svuotatesta col meteo
    ========================================================= */
-const FASI_LUCE = { alba: ['🌅', 'alba'], giorno: ['☀️', 'giorno'], tramonto: ['🌇', 'tramonto'], notte: ['🌙', 'notte'] };
+const FASI_LUCE = { giorno: ['☀️', 'giorno'], notte: ['🌙', 'notte'] };
 function htmlOrologio() {
   const d = new Date(), f = faseOra();
   const fisso = imp.luceFase && imp.luceFase !== 'auto';
   return `<button class="lu-ora" data-orologio aria-label="Cambia il cielo">${FASI_LUCE[f][0]} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${FASI_LUCE[f][1]}${fisso ? ' · fisso' : ''}</button>`;
 }
-/** Toccando l'ora: Automatico → Alba → Giorno → Tramonto → Notte → Automatico */
-const FASI_SCELTA = ['auto', 'alba', 'giorno', 'tramonto', 'notte'];
+/** Toccando l'ora: Automatico → Giorno → Notte → Automatico */
+const FASI_SCELTA = ['auto', 'giorno', 'notte'];
 function cambiaFaseLuce() {
   const i = FASI_SCELTA.indexOf(imp.luceFase || 'auto');
   imp.luceFase = FASI_SCELTA[(i + 1) % FASI_SCELTA.length];
@@ -376,15 +375,12 @@ function cambiaFaseLuce() {
   toast(imp.luceFase === 'auto' ? 'Cielo automatico: cambia con l’ora' : `Cielo fisso: ${imp.luceFase}`);
 }
 function homeLuce(el, D) {
-  // Tutto al centro: ora piccola in alto, icona grande (umore di oggi) che galleggia e salta, saluto, tre pulsanti.
+  // Tutto al centro: ora piccola in alto, saluto, tre pulsanti. (Il simbolo grande dell’umore è stato tolto il 10/12.)
   // La frase di ieri va in fondo, e solo se ieri hai scritto.
-  const umOggi = D.umOggi; // check-in veloce se c'è, altrimenti la media delle pagine di oggi
-  const u = umOggi || D.umUltimo || UMORI[3];
   const ieri = spostaGiorni(D.oggi, -1);
   el.innerHTML = `
   <header class="t-testa lu-testa">${htmlOrologio()}${_azioni()}</header>
   <section class="lu-bolla">
-    <button class="lu-icona" data-lu-icona aria-label="Il tuo umore: ${u.l}">${iconaUmore(u)}</button>
     <p class="ve-data">${GIORNI[D.now.getDay()].toUpperCase()} ${D.now.getDate()} ${MESI[D.now.getMonth()].toUpperCase()}</p>
     <h1 class="ve-tit">${D.saluto}${D.nome}</h1>
   </section>
@@ -397,36 +393,7 @@ function homeLuce(el, D) {
   ${_ricordi(D)}
   ${D.fr && D.giornoFrase === ieri ? `<a class="ve-g lu-ieri" href="#voce/${D.vociF[0].id}"><small class="t-lab">Ieri, in una frase</small><div class="ve-riga">${iconaUmore(D.umF, '')}<p>${esc(D.fr.frase)}</p></div></a>` : ''}`;
   idrataFoto(el);
-  // movimento fatto in JS (Web Animations): funziona anche con "Riduci movimento" attivo sull'iPhone
-  const ic = $('.lu-icona svg', el);
-  // galleggia: su e giù ben visibile, ondeggia a destra e sinistra e "respira"
-  const galla = ic && ic.animate ? ic.animate([
-    { transform: 'translateY(0) rotate(0) scale(1)' },
-    { transform: 'translateY(-16px) rotate(-7deg) scale(1.04)', offset: .3 },
-    { transform: 'translateY(-4px) rotate(2deg) scale(1.01)', offset: .55 },
-    { transform: 'translateY(-14px) rotate(7deg) scale(1.04)', offset: .8 },
-    { transform: 'translateY(0) rotate(0) scale(1)' }],
-    { duration: 4200, iterations: Infinity, easing: 'ease-in-out' }) : null;
-  let verso = 1, inGiro = false;
-  el.addEventListener('click', ev => {
-    if (ev.target.closest('[data-orologio]')) { cambiaFaseLuce(); return; }
-    const b = ev.target.closest('[data-lu-icona]');
-    if (!b || !ic || !ic.animate || inGiro) return;
-    inGiro = true;
-    if (galla) galla.cancel();
-    // al tocco: si schiaccia, salta girando su se stessa (una volta a destra, una a sinistra), atterra e rimbalza
-    const g = 360 * verso; verso = -verso;
-    const s = ic.animate([
-      { transform: 'translateY(0) rotate(0) scale(1, 1)', easing: 'ease-out' },
-      { transform: 'translateY(6px) rotate(0) scale(1.15, .85)', offset: .12, easing: 'cubic-bezier(.2, .8, .4, 1)' },
-      { transform: `translateY(-46px) rotate(${g * .55}deg) scale(.95, 1.08)`, offset: .45, easing: 'cubic-bezier(.5, 0, .8, .4)' },
-      { transform: `translateY(0) rotate(${g}deg) scale(1.12, .88)`, offset: .72, easing: 'ease-out' },
-      { transform: `translateY(-10px) rotate(${g}deg) scale(.97, 1.03)`, offset: .86, easing: 'ease-in' },
-      { transform: `translateY(0) rotate(${g}deg) scale(1, 1)` }],
-      { duration: 1100 });
-    s.onfinish = () => { inGiro = false; if (galla) galla.play(); };
-    if (navigator.vibrate) navigator.vibrate(12);
-  });
+  el.addEventListener('click', ev => { if (ev.target.closest('[data-orologio]')) cambiaFaseLuce(); });
   const t = setInterval(() => { const o = $('[data-orologio]', el); if (o) o.outerHTML = htmlOrologio(); if (faseOra() !== document.documentElement.getAttribute('data-luce')) applicaTema(); }, 30000);
   alUscita(() => clearInterval(t));
 }

@@ -143,6 +143,7 @@ function statoSync(fase) {
   SYNC.fase = fase;
   document.documentElement.dataset.sync = fase;
   $$('[data-sync-stato]').forEach(x => { x.textContent = TESTI_SYNC[fase] || ''; x.dataset.fase = fase; });
+  $$('[data-sync-punto]').forEach(x => { x.dataset.fase = fase; x.title = (TESTI_SYNC[fase] || '').replace(/^.. /, '') || 'Sincronizzazione'; });
   $$('[data-sync-dettaglio]').forEach(x => { x.textContent = dettaglioSync(); });
 }
 function dettaglioSync() {
