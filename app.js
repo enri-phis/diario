@@ -83,21 +83,12 @@ const UMORI = [
 const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : null;
 
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
+/* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 const STILI = [
-  { k: 'attuale', l: 'Attuale', d: 'Il cielo che cambia con l’ora, le palette di colori', sw: ['#FFB38A', '#F58FAE', '#8A7FE0'], icone: null },
-  { k: 'luce', l: 'Luce', d: 'Come Vetro, con il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
-  { k: 'cielo', l: 'Cielo', d: 'Il tuo umore come il cielo', sw: ['#9FD0FF', '#FFD27A', '#FFF1E4'], icone: 'cie' },
-  { k: 'vetro', l: 'Vetro', d: 'Widget e pannelli di vetro, come sull’iPhone', sw: ['#8DB6FF', '#D3A6FF', '#FFB89C'], icone: 'ffa' },
-  { k: 'aurora', l: 'Aurora', d: 'Scuro e luminoso, per la sera', sw: ['#0D0B1E', '#7C56FF', '#FF6996'], icone: 'for' },
-  { k: 'essenziale', l: 'Essenziale', d: 'Sobrio ed elegante, senza distrazioni', sw: ['#141414', '#F4F2EC', '#A07C4A'], icone: 'ess' },
+  { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
-/** Il tema in uso adesso: quello scelto, oppure quello "della sera" dalle 20 alle 5 */
-function stileAttivo() {
-  const ok = k => STILI.some(s => s.k === k);
-  const base = ok(imp.stile) ? imp.stile : 'attuale';
-  if (imp.stileSera && ok(imp.stileSera)) { const h = new Date().getHours(); if (h >= 20 || h < 5) return imp.stileSera; }
-  return base;
-}
+/** Il tema in uso: sempre Luce */
+function stileAttivo() { return 'luce'; }
 /** Fase del cielo di Luce: quella fissata in Impostazioni, oppure dall'ora */
 function faseFissa() { try { return imp.luceFase && imp.luceFase !== 'auto' ? imp.luceFase : null; } catch { return null; } }
 const faseOra = (h) => h == null && faseFissa() ? faseFissa() : faseDaOra(h == null ? new Date().getHours() : h);
@@ -1088,12 +1079,10 @@ function viewSvuota(el, arg) {
         <p>Scrivi tutto, senza filtri e senza rileggere. Quello che scrivi qui resta qui, lontano dal diario.</p></div>
       <div class="sfera"></div>
       ${htmlTensione('Quanta tensione senti adesso?', st.prima)}
-      ${typeof htmlCorpo === 'function' ? htmlCorpo(st.corpo || []) : ''}
       <div class="sv-azioni"><button class="btn white block" data-az="inizia">Inizia a scrivere</button>
         <button class="btn glass block" data-az="respira">${ICON.respira} Prima respira un minuto</button></div>
       <a class="vetro sv-link" href="#svuota/archivio">${ICON.archivio}<div><b>Archivio</b><small>${n ? `${n} ${n === 1 ? 'pensiero messo qui' : 'pensieri messi qui'}${delta != null && delta > 0 ? ` · tensione −${num(delta)} in media` : ''}` : 'Ancora vuoto'}</small></div><span class="vai">${ICON.avanti}</span></a>`;
       collegaTensione(el, n => { st.prima = n; });
-      if (typeof collegaCorpo === 'function') collegaCorpo(el, z => { st.corpo = z; });
     } else if (fase === 'scrivi') {
       el.innerHTML = `<div class="calma-sfondo"></div>
       <div class="sv-scrivi">
@@ -1140,9 +1129,9 @@ function viewSvuota(el, arg) {
         <h1 class="display">Fatto. <em>È fuori.</em></h1><p>${msg}</p>
         <div class="delta"><div><b>${st.prima}</b><small>prima</small></div><span class="freccia">→</span><div><b>${st.dopo}</b><small>dopo</small></div></div>
         <div class="sv-azioni">${d < 0 ? `<button class="btn white block" data-az="respira">${ICON.respira} Respira un minuto</button>` : ''}
-          ${typeof smontaPensiero === 'function' ? `<div class="sv-strumenti"><button class="btn glass block" data-az="smonta">🧩 Smonta il pensiero</button><button class="btn glass block" data-az="agire">🌱 Posso farci qualcosa?</button></div>` : ''}
           <a class="btn ${d < 0 ? 'glass' : 'white'} block" href="#oggi">Torna a oggi</a>
-          <button class="btn glass block" data-az="ancora">Scrivi ancora</button></div></div>`;
+          <button class="btn glass block" data-az="ancora">Scrivi ancora</button></div>
+        ${typeof agirePensiero === 'function' ? `<button class="sv-link-piccolo" data-az="agire">🌱 Posso farci qualcosa?</button>` : ''}</div>`;
     }
   }
 
@@ -1187,7 +1176,7 @@ function svuotaArchivio(el) {
     return `<article class="vetro archivio-voce chiusa" data-id="${d.id}">
       <div class="av-testa"><span>${cap(fmtData(isoDate(dt), { anno: 'auto' }))} · ${pad(dt.getHours())}:${pad(dt.getMinutes())}</span><span class="t">${d.prima} → ${d.dopo ?? '–'}</span></div>
       <p>${esc(d.text || '')}</p>${typeof htmlExtraPensiero === 'function' ? htmlExtraPensiero(d) : ''}
-      <div class="av-az">${typeof smontaPensiero === 'function' ? `<button class="btn glass sm" data-az="smonta">🧩 Smonta</button><button class="btn glass sm" data-az="agire">🌱 Posso farci qualcosa?</button>` : ''}<button class="btn glass sm" data-az="elimina">${ICON.cestino} Elimina</button></div></article>`;
+      <div class="av-az">${typeof agirePensiero === 'function' ? `<button class="btn glass sm" data-az="agire">🌱 Posso farci qualcosa?</button>` : ''}<button class="btn glass sm" data-az="elimina">${ICON.cestino} Elimina</button></div></article>`;
   }).join('') : `<div class="empty"><div class="big">🌙</div><h3>Niente qui, per ora</h3><p>Quando svuoti la testa, quello che scrivi finisce qui.</p></div>`}</div>`;
   $$('.av-az svg', el).forEach(s => { s.style.width = '16px'; s.style.height = '16px'; });
   el.addEventListener('click', async ev => {
@@ -2191,18 +2180,11 @@ function viewImpostazioni(el) {
   const ultimo = ls.get('diario.ultimoBackup', 0);
   el.innerHTML = `
   <div class="barra"><button class="icon-btn" data-az="indietro" aria-label="Indietro">${ICON.indietro}</button><span class="barra-tit">Impostazioni</span><span style="width:42px"></span></div>
-  <div class="gruppo"><h3>Tema</h3><div class="card temi-scelta">
-    ${STILI.map(s => `<button class="tema-opz ${(imp.stile || 'attuale') === s.k ? 'on' : ''}" data-stile="${s.k}"><span class="tema-sw">${s.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span><span class="vi-txt"><b>${s.l}</b><small>${s.d}</small></span><span class="tema-fac">${s.icone ? [1, 3, 5].map(v => `<svg viewBox="0 0 40 40"><use href="#${s.icone}-${v}"/></svg>`).join('') : '🙂'}</span></button>`).join('')}
-    <label class="voce-imp tema-sera"><span class="vi-ico">🌙</span><span class="vi-txt"><b>La sera, cambia da solo</b><small>Dalle 20 alle 5 usa un altro tema</small></span>
-      <select id="imp-stile-sera"><option value="">No</option>${STILI.map(s => `<option value="${s.k}" ${imp.stileSera === s.k ? 'selected' : ''}>${s.l}</option>`).join('')}</select></label>
-    <label class="voce-imp"><span class="vi-ico">🌅</span><span class="vi-txt"><b>Cielo di Luce</b><small>Automatico cambia con l’ora; puoi anche fissarlo (o tocca l’ora nella Home)</small></span>
-      <select id="imp-luce-fase">${[['auto', 'Automatico'], ['alba', 'Alba'], ['giorno', 'Giorno'], ['tramonto', 'Tramonto'], ['notte', 'Notte']].map(([k, l]) => `<option value="${k}" ${(imp.luceFase || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-  </div></div>
   <div class="gruppo"><h3>Aspetto</h3><div class="card">
-    <div class="voce-imp"><span class="vi-ico">🌗</span><span class="vi-txt"><b>Chiaro o scuro</b><small>Auto = come il sistema${stileAttivo() === 'aurora' ? ' · Aurora è sempre scuro' : ''}</small></span><div class="seg-mini">${[['auto', 'Auto'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, l]) => `<button data-tema="${k}" class="${imp.tema === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="voce-imp" style="border-bottom:0;padding-bottom:0"><span class="vi-ico">🎨</span><span class="vi-txt"><b>Colori</b><small>Sfumature del tema Attuale</small></span></div>
-    <div class="palette">${PALETTE.map(p => `<button data-palette="${p.k}" class="${(imp.palette || 'tramonto') === p.k ? 'on' : ''}"><i style="background:${p.g}"></i>${p.l}</button>`).join('')}</div>
-  </div><p class="muted" style="font-size:12.5px;margin:8px 6px 0">Il tema si cambia al volo anche con il pulsante ${'☀️/🌙'} in alto nelle schermate.</p></div>
+    <label class="voce-imp"><span class="vi-ico">🌅</span><span class="vi-txt"><b>Cielo</b><small>Automatico cambia con l’ora; puoi anche fissarlo (o tocca l’ora nella Home)</small></span>
+      <select id="imp-luce-fase">${[['auto', 'Automatico'], ['alba', 'Alba'], ['giorno', 'Giorno'], ['tramonto', 'Tramonto'], ['notte', 'Notte']].map(([k, l]) => `<option value="${k}" ${(imp.luceFase || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    <div class="voce-imp" style="border-bottom:0"><span class="vi-ico">🌗</span><span class="vi-txt"><b>Chiaro o scuro</b><small>Auto = come il sistema · di notte è sempre scuro</small></span><div class="seg-mini">${[['auto', 'Auto'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, l]) => `<button data-tema="${k}" class="${imp.tema === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+  </div></div>
   <div class="gruppo"><h3>Tu</h3><div class="card">
     <label class="voce-imp"><span class="vi-ico">👋</span><span class="vi-txt"><b>Nome</b><small>Per salutarti</small></span><input type="text" id="imp-nome" placeholder="Il tuo nome" maxlength="30" value="${esc(imp.nome)}"></label>
   </div></div>
@@ -2237,7 +2219,6 @@ function viewImpostazioni(el) {
   const nome = $('#imp-nome', el);
   nome.addEventListener('input', debounce(() => { imp.nome = nome.value.trim(); syncSegnaImpostazioni(); }, 400));
   $('#imp-file', el).addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importaBackup(f); ev.target.value = ''; });
-  $('#imp-stile-sera', el).addEventListener('change', ev => { imp.stileSera = ev.target.value; salvaImp(); applicaTema(); });
   $('#imp-luce-fase', el).addEventListener('change', ev => { imp.luceFase = ev.target.value; salvaImp(); applicaTema(); });
   el.addEventListener('click', async ev => {
     const t = ev.target.closest('[data-az],[data-tema],[data-palette],[data-stile]');

@@ -590,3 +590,8 @@ html[data-theme="dark"] .avatar-umore > span { background: radial-gradient(circl
 .avatar-umore svg.ic-u { width: 54px; height: 54px; }
 /* Il cielo (.atmosfera) non deve mai essere coperto dallo sfondo del body: nei temi con il cielo il body è trasparente */
 html[data-stile="cielo"] body:not(.zona-calma), html[data-stile="vetro"] body:not(.zona-calma), html[data-stile="aurora"] body:not(.zona-calma), html[data-stile="essenziale"] body:not(.zona-calma) { background: transparent; }
+/* Svuotatesta più leggero: "Posso farci qualcosa?" come link discreto */
+.sv-link-piccolo { display: block; margin: 18px auto 0; background: none; border: 0; color: rgba(238, 243, 250, .7); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* Sogni: analisi separata */
+.sg-sposta { display: block; width: 100%; margin: 6px 0 4px; padding: 8px 10px; border-radius: 12px; border: 1px dashed rgba(238, 243, 250, .3); background: rgba(255, 255, 255, .04); color: rgba(238, 243, 250, .75); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.sg-analisi { min-height: 90px; border-left: 3px solid rgba(160, 140, 255, .6); padding-left: 12px; }

@@ -344,9 +344,33 @@ function htmlSpuntoEditor(v) {
    F1 · Diario dei sogni  (#sogni, #sogni/nuovo, #sogni/<id>)
    ========================================================= */
 const TIPI_SOGNO = [['incubo', 'Incubo'], ['lucido', 'Lucido'], ['ricorrente', 'Ricorrente']];
+/** Dove inizia l'analisi dentro un testo scritto tutto insieme: una riga che comincia con "Analisi", "Interpretazione",
+ *  "Significato" (anche "Analisi del sogno"), oppure "Analisi:" / "Interpretazione:" in mezzo a una riga. */
+function inizioAnalisi(testo) {
+  const t = testo || '';
+  const riga = /(^|\n)[ \t]*[-–—*#>•]*[ \t]*(?:l['’][ \t]*)?(analisi|interpretazione|significato)([ \t]+(del|dei)[ \t]+sogn[oi])?[ \t]*(:|[-–—]|\.|(?=\n)|$)/i.exec(t);
+  const dentro = /\b(analisi|interpretazione)([ \t]+(del|dei)[ \t]+sogn[oi])?[ \t]*:/i.exec(t);
+  const cand = [riga && { i: riga.index + riga[1].length, f: riga.index + riga[0].length }, dentro && { i: dentro.index, f: dentro.index + dentro[0].length }]
+    .filter(c => c && c.i > 0 && t.slice(0, c.i).trim()).sort((a, b) => a.i - b.i);
+  return cand[0] || null;
+}
+/** Separa sogno e analisi nei sogni scritti prima che ci fosse il campo "Analisi" (una volta sola per sogno) */
+async function separaAnalisiSogni() {
+  for (const s of S.sogni) {
+    if (s.analisi || s.analisiControllata) continue;
+    const c = inizioAnalisi(s.testo);
+    const nuovo = Object.assign({}, s, { analisiControllata: true });
+    if (c) { nuovo.analisi = s.testo.slice(c.f).trim(); nuovo.testo = s.testo.slice(0, c.i).trim(); }
+    if (!c) { Object.assign(s, { analisiControllata: true }); continue; } // niente da separare: non serve riscriverlo
+    nuovo.updated = Date.now();
+    await DB.put('sogni', nuovo);
+    Object.assign(s, nuovo);
+  }
+}
 function viewSogni(el, arg) {
   document.body.classList.add('zona-calma');
   if (arg) return sognoEditor(el, arg === 'nuovo' ? null : arg);
+  if (S.sogni.some(s => !s.analisi && !s.analisiControllata && inizioAnalisi(s.testo))) { separaAnalisiSogni().then(() => { if (location.hash === '#sogni') route(); }); }
   const lista = [...S.sogni].sort((a, b) => (b.date + (b.created || 0)).localeCompare(a.date + (a.created || 0)));
   const simboli = new Map();
   for (const s of lista) for (const t of (s.tag || [])) simboli.set(t, (simboli.get(t) || 0) + 1);
@@ -362,19 +386,25 @@ function viewSogni(el, arg) {
     const m = s.risveglio ? umoreDi(s.risveglio) : null;
     return `<a class="vetro sg-card" href="#sogni/${s.id}"><div class="sg-testa"><span>${esc(cap(fmtData(s.date)))}</span>${m ? `<span class="sg-ris">${iconaUmore(m, '')}</span>` : ''}</div>
       ${s.titolo ? `<b>${esc(s.titolo)}</b>` : ''}<p>${esc((s.testo || '').slice(0, 160))}</p>
-      <div class="sg-badge">${(s.tipi || []).map(t => `<span>${(TIPI_SOGNO.find(x => x[0] === t) || [t, t])[1]}</span>`).join('')}${s.nitidezza ? `<span>nitidezza ${s.nitidezza}/5</span>` : ''}</div></a>`;
+      <div class="sg-badge">${(s.tipi || []).map(t => `<span>${(TIPI_SOGNO.find(x => x[0] === t) || [t, t])[1]}</span>`).join('')}${s.nitidezza ? `<span>nitidezza ${s.nitidezza}/5</span>` : ''}${s.analisi ? '<span>con analisi</span>' : ''}</div></a>`;
   }).join('') : `<div class="empty"><div class="big">🌙</div><h3>Nessun sogno, per ora</h3><p>Scrivili appena sveglio, prima che svaniscano: col tempo vedrai cosa ritorna.</p></div>`}</div>`;
 }
 function sognoEditor(el, id) {
   const es = id ? S.sogni.find(s => s.id === id) : null;
   if (id && !es) { location.replace('#sogni'); return; }
-  const s = es ? clona(es) : { id: 'g' + uid(), date: oggiISO(), titolo: '', testo: '', tipi: [], nitidezza: 0, risveglio: 0, tag: [] };
+  const s = es ? clona(es) : { id: 'g' + uid(), date: oggiISO(), titolo: '', testo: '', analisi: '', tipi: [], nitidezza: 0, risveglio: 0, tag: [], analisiControllata: true };
+  // un sogno scritto tutto insieme che non è ancora stato separato: proponi già la divisione nei due campi
+  if (es && !s.analisi && !s.analisiControllata) { const c = inizioAnalisi(s.testo); if (c) { s.analisi = s.testo.slice(c.f).trim(); s.testo = s.testo.slice(0, c.i).trim(); } }
   el.innerHTML = `<div class="calma-sfondo"></div>
   <div class="barra"><a class="icon-btn flat" href="#sogni" aria-label="Indietro" style="color:#fff">${ICON.indietro}</a><span class="barra-tit">${es ? 'Il sogno' : 'Nuovo sogno'}</span><button class="btn white sm" data-az="salva">Salva</button></div>
   <div class="sg-editor">
     <label class="pill-input sg-data">📅 <input type="date" id="sg-data" max="${oggiISO()}" value="${s.date}"></label>
     <input class="sg-titolo" id="sg-titolo" placeholder="Un titolo (facoltativo)" maxlength="100" value="${esc(s.titolo)}">
+    <h3 class="ed-label">Il sogno</h3>
     <textarea class="sg-testo" id="sg-testo" placeholder="Cosa hai sognato? Scrivi tutto quello che ricordi, anche i pezzi sparsi…">${esc(s.testo)}</textarea>
+    <button class="sg-sposta" data-az="sposta" type="button">↓ Sposta nell’analisi la parte selezionata (o da dove hai il cursore in poi)</button>
+    <h3 class="ed-label">Analisi del sogno</h3>
+    <textarea class="sg-testo sg-analisi" id="sg-analisi" placeholder="Cosa pensi che voglia dire? Cosa ti ricorda della tua vita?">${esc(s.analisi || '')}</textarea>
     <h3 class="ed-label">Che sogno era?</h3>
     <div class="chips small">${TIPI_SOGNO.map(([k, l]) => `<button class="chip ${s.tipi.includes(k) ? 'on' : ''}" data-tipo="${k}">${l}</button>`).join('')}</div>
     <h3 class="ed-label">Quanto era nitido?</h3>
@@ -386,10 +416,24 @@ function sognoEditor(el, id) {
     ${es ? `<button class="btn glass block" data-az="elimina">${ICON.cestino} Elimina il sogno</button>` : ''}
   </div>`;
   const t = $('#sg-testo', el); autosize(t); t.addEventListener('input', () => autosize(t));
+  const an = $('#sg-analisi', el); autosize(an); an.addEventListener('input', () => autosize(an));
   if (!es) setTimeout(() => t.focus(), 200);
+  // ricordo la selezione: toccando il pulsante il campo perde il fuoco
+  let sel = null;
+  const ricorda = () => { sel = [t.selectionStart, t.selectionEnd]; };
+  ['select', 'keyup', 'mouseup', 'touchend', 'blur'].forEach(e => t.addEventListener(e, ricorda));
   el.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-tipo],[data-nit],[data-ris],[data-az]');
     if (!b) return;
+    if (b.dataset.az === 'sposta') {
+      const [i, f] = sel || [t.value.length, t.value.length];
+      const pezzo = (i === f ? t.value.slice(i) : t.value.slice(i, f)).trim();
+      if (!pezzo) { toast('Seleziona la parte da spostare, o metti il cursore dove inizia l’analisi'); return; }
+      t.value = (i === f ? t.value.slice(0, i) : t.value.slice(0, i) + t.value.slice(f)).trim();
+      an.value = (pezzo.replace(/^(?:l['’]\s*)?(analisi|interpretazione)(\s+del\s+sogno)?\s*[:\-–—]?\s*/i, '') + (an.value.trim() ? '\n\n' + an.value.trim() : '')).trim();
+      autosize(t); autosize(an); sel = null;
+      toast('Spostato nell’analisi'); return;
+    }
     if (b.dataset.tipo) { const k = b.dataset.tipo; s.tipi = s.tipi.includes(k) ? s.tipi.filter(x => x !== k) : [...s.tipi, k]; b.classList.toggle('on'); return; }
     if (b.dataset.nit) { s.nitidezza = s.nitidezza === +b.dataset.nit ? 0 : +b.dataset.nit; $$('[data-nit]', el).forEach(x => x.classList.toggle('on', +x.dataset.nit <= s.nitidezza)); return; }
     if (b.dataset.ris) { s.risveglio = s.risveglio === +b.dataset.ris ? 0 : +b.dataset.ris; $$('[data-ris]', el).forEach(x => x.classList.toggle('on', +x.dataset.ris === s.risveglio)); return; }
@@ -399,7 +443,7 @@ function sognoEditor(el, id) {
       toast('Sogno eliminato'); location.replace('#sogni'); return;
     }
     if (b.dataset.az === 'salva') {
-      s.date = $('#sg-data', el).value || oggiISO(); s.titolo = $('#sg-titolo', el).value.trim(); s.testo = t.value.trim();
+      s.date = $('#sg-data', el).value || oggiISO(); s.titolo = $('#sg-titolo', el).value.trim(); s.testo = t.value.trim(); s.analisi = an.value.trim(); s.analisiControllata = true;
       s.tag = $('#sg-tag', el).value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
       if (!s.testo && !s.titolo) { toast('Scrivi almeno qualcosa del sogno'); return; }
       s.created = s.created || Date.now(); s.updated = Date.now();

@@ -2,7 +2,7 @@
    Gestisce SOLO i file dell'app (stesso indirizzo): le chiamate a GitHub e i font non passano di qui.
    GitHub Pages dice al browser di tenere i file 10 minuti: qui si chiede sempre al server se c'è una versione nuova
    ('no-cache' = ricontrolla), così una correzione arriva subito al telefono. */
-const CACHE = 'diario-v11';
+const CACHE = 'diario-v12';
 const FILE = ['./', './index.html', './stile.css', './temi.css', './app.js', './temi.js', './funzioni.js', './analisi.js', './sync.js', './manifest.webmanifest',
   './icone/icona.svg', './icone/icona-192.png', './icone/icona-512.png', './icone/apple-touch-icon.png'];
 
