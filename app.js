@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 28;
+const VERSIONE_APP = 29;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -1337,6 +1337,8 @@ const ABITUDINI_BASE = [
   { id: 'respiro', e: '🧘', l: 'Respiro' }, { id: 'notelefono', e: '📵', l: 'Niente telefono a letto' }, { id: 'cibo', e: '🥗', l: 'Mangiato bene' },
 ];
 const abitudini = () => (imp.abitudini && imp.abitudini.length ? imp.abitudini : ABITUDINI_BASE);
+/** Le abitudini non si usano piu': nascoste da Statistiche e revisione della settimana (i dati restano). Rimetti true per rivederle. */
+const ABITUDINI_ATTIVE = false;
 
 function giornoAnno(s) { const d = parseDate(s); return Math.floor((d - new Date(d.getFullYear(), 0, 1, 12)) / 864e5); }
 function lunediDi(s) { return spostaGiorni(s, -((parseDate(s).getDay() + 6) % 7)); }
@@ -1678,11 +1680,11 @@ function cinqueSettimana(el, arg) {
       <div class="sb-barre"><i class="sb-u" style="height:${u ? u * 20 : 4}%;${u ? `background:${UMORI[u - 1].c}` : ''}"></i><i class="sb-e" style="height:${en ? en * 20 : 4}%"></i></div>
       <span class="sb-emo">${u ? iconaUmore(UMORI[u - 1]) : '·'}</span><small>${etichettaG(d)}</small></a>`;
   }).join('')}<div class="legenda" style="grid-column:1/-1"><span><i style="background:var(--grad)"></i>Umore la sera</span><span><i style="background:#2EC4B6"></i>Energia al mattino</span></div></div>
-  <h2 class="sec-title">✅ Abitudini</h2>
+  ${ABITUDINI_ATTIVE ? `<h2 class="sec-title">✅ Abitudini</h2>
   <div class="card ab-griglia">
     <div class="abg-riga abg-testa"><span></span>${giorni.map(d => `<small>${etichettaG(d)[0].toUpperCase()}</small>`).join('')}<small></small></div>
     ${abit.map(a => { const n = js.filter(x => x && x.abitudini[a.id]).length; return `<div class="abg-riga"><span>${esc(a.e)} ${esc(a.l)}</span>${js.map(x => `<i class="${x && x.abitudini[a.id] ? 'on' : ''}"></i>`).join('')}<b>${n}</b></div>`; }).join('')}
-  </div>
+  </div>` : ''}
   <section class="sfida" style="margin-top:14px"><small>Sfida della settimana</small><h3>${esc(sfida.t)}</h3><p>${esc(sfida.d)}</p><p style="margin-top:8px"><b>${sfidaN === 0 ? 'Non ancora iniziata' : `Fatta ${sfidaN} ${sfidaN === 1 ? 'giorno' : 'giorni'} su 7`}</b></p></section>
   ${foto.length ? `<h2 class="sec-title">📸 Le foto della settimana</h2><div class="foto-sett">${foto.map(f => `<img data-foto="${f}" alt="">`).join('')}</div>` : ''}
   <h2 class="sec-title">✨ Le cose belle</h2>
@@ -1921,8 +1923,8 @@ function disegnaStats() {
     x.mattina.fantastico.forEach((t, i) => { if (pieno(t)) { intTot++; if (x.sera.fatti[i]) intOk++; } });
     if (pieno(x.mattina.priorita)) { intTot++; if (x.sera.prioritaFatta) intOk++; }
   }
-  const abit = abitudini();
-  const conAbit = gj.filter(x => Object.values(x.abitudini).some(Boolean));
+  const abit = ABITUDINI_ATTIVE ? abitudini() : [];
+  const conAbit = ABITUDINI_ATTIVE ? gj.filter(x => Object.values(x.abitudini).some(Boolean)) : [];
   const scoperte = [];
   for (const a of abit) {
     const si = conAbit.filter(x => x.abitudini[a.id] && x.sera.umore).map(x => x.sera.umore);
