@@ -595,3 +595,15 @@ html[data-stile="cielo"] body:not(.zona-calma), html[data-stile="vetro"] body:no
 /* Sogni: analisi separata */
 .sg-sposta { display: block; width: 100%; margin: 6px 0 4px; padding: 8px 10px; border-radius: 12px; border: 1px dashed rgba(238, 243, 250, .3); background: rgba(255, 255, 255, .04); color: rgba(238, 243, 250, .75); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
 .sg-analisi { min-height: 90px; border-left: 3px solid rgba(160, 140, 255, .6); padding-left: 12px; }
+/* Statistiche: Lettura di Claude */
+.lettura-claude { padding: 18px 18px 14px; margin-bottom: 16px; }
+.lc-testa h2 { margin: 0; font-size: 20px; }
+.lc-testa small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.lc-sez h4 { margin: 16px 0 4px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.lc-sez p { margin: 0 0 8px; line-height: 1.55; }
+.lc-storico { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.lc-storico summary, .lc-vecchia summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.lc-vecchia { margin: 8px 0 0 8px; }
+.lc-nota { margin: 12px 0 0; font-size: 12px; color: var(--faint); }
+.lc-tutto { margin-top: 6px; }
+.lc-tutto > summary { cursor: pointer; font-weight: 700; color: var(--accent); font-size: 14.5px; padding: 6px 0; }

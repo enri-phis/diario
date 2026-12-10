@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 15;
+const VERSIONE_APP = 16;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -112,11 +112,11 @@ const DB = {
   db: null,
   apri() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open(NOME_DB ? 'diario-' + NOME_DB : 'diario', 4);
+      const r = indexedDB.open(NOME_DB ? 'diario-' + NOME_DB : 'diario', 5);
       r.onupgradeneeded = () => {
         const d = r.result;
         for (const [n, k] of [['entries', 'id'], ['dumps', 'id'], ['journal', 'date'], ['photos', 'id'], ['settimane', 'id'],
-          ['coda', 'path'], ['lapidi', 'k'], ['meta', 'k'], ['sogni', 'id'], ['lettere', 'id']])
+          ['coda', 'path'], ['lapidi', 'k'], ['meta', 'k'], ['sogni', 'id'], ['lettere', 'id'], ['letture', 'id']])
           if (!d.objectStoreNames.contains(n)) d.createObjectStore(n, { keyPath: k });
       };
       r.onsuccess = () => { this.db = r.result; res(); };
@@ -169,7 +169,7 @@ const DB = {
   },
 };
 
-const S = { entries: [], dumps: [], journal: new Map(), settimane: new Map(), sogni: [], lettere: [] };
+const S = { entries: [], dumps: [], journal: new Map(), settimane: new Map(), sogni: [], lettere: [], letture: [] };
 async function caricaTutto() {
   S.entries = await DB.tutti('entries');
   S.dumps = await DB.tutti('dumps');
@@ -177,6 +177,7 @@ async function caricaTutto() {
   S.settimane = new Map((await DB.tutti('settimane')).map(w => [w.id, w]));
   S.sogni = await DB.tutti('sogni');
   S.lettere = await DB.tutti('lettere');
+  S.letture = await DB.tutti('letture'); // letture del diario scritte da Claude (Statistiche)
 }
 
 let imp = Object.assign({ nome: '', tema: 'auto', palette: 'tramonto', pin: null, stile: 'attuale', stileSera: '' }, ls.get('diario.impostazioni', {}));
@@ -1966,6 +1967,7 @@ function disegnaStats() {
 }
 function viewStats(el) {
   el.innerHTML = `<header class="top"><div><p class="eyebrow">Come stai, davvero</p><h1 class="display">Statistiche</h1></div><div class="top-actions">${btnTema()}</div></header>
+  ${typeof htmlLettura === 'function' ? htmlLettura() : ''}
   <div class="periodi">${[['30', '30 giorni'], ['90', '3 mesi'], ['365', '12 mesi'], ['tutto', 'Sempre']].map(([k, l]) => `<button class="chip ${statsStato.periodo === k ? 'on' : ''}" data-per="${k}">${l}</button>`).join('')}</div>
   <div id="stats-corpo"></div>`;
   disegnaStats();
@@ -2003,7 +2005,7 @@ async function creaBackupBlob() {
   const dati = {
     app: 'diario', versione: 1, esportato: new Date().toISOString(),
     impostazioni: { nome: imp.nome, tema: imp.tema, abitudini: imp.abitudini || null },
-    entries: await DB.tutti('entries'), dumps: await DB.tutti('dumps'), journal: await DB.tutti('journal'), settimane: await DB.tutti('settimane'), sogni: await DB.tutti('sogni'), lettere: await DB.tutti('lettere'), photos: fotoOut,
+    entries: await DB.tutti('entries'), dumps: await DB.tutti('dumps'), journal: await DB.tutti('journal'), settimane: await DB.tutti('settimane'), sogni: await DB.tutti('sogni'), lettere: await DB.tutti('lettere'), letture: await DB.tutti('letture'), photos: fotoOut,
   };
   return new Blob([JSON.stringify(dati)], { type: 'application/json' });
 }
@@ -2034,6 +2036,7 @@ async function importaBackup(file) {
     await DB.putMolti('settimane', dati.settimane || []);
     await DB.putMolti('sogni', dati.sogni || []);
     await DB.putMolti('lettere', dati.lettere || []);
+    await DB.putMolti('letture', dati.letture || []);
     let impCambiate = false;
     if (dati.impostazioni && dati.impostazioni.abitudini && !imp.abitudini) { imp.abitudini = dati.impostazioni.abitudini; impCambiate = true; }
     if (dati.impostazioni && dati.impostazioni.nome && !imp.nome) { imp.nome = dati.impostazioni.nome; impCambiate = true; }
@@ -2265,7 +2268,7 @@ function viewImpostazioni(el) {
       if (!(await chiedi({ titolo: 'Cancellare tutto?', testo: 'Voci, foto, pensieri dello svuotatesta e 5 minuti verranno eliminati da questo dispositivo. Se non hai un backup, non si possono recuperare.', ok: 'Continua', pericolo: true }))) return;
       if (!(await chiedi({ titolo: 'Sei davvero sicuro?', testo: SYNC.cfg ? 'Questo dispositivo verrà scollegato e svuotato. Su GitHub resta tutto.' : 'Ultima conferma: questa operazione non si può annullare.', ok: 'Cancella tutto', pericolo: true }))) return;
       if (SYNC.cfg) await scollegaSync();
-      for (const s of ['entries', 'dumps', 'journal', 'photos', 'settimane', 'sogni', 'lettere', 'coda', 'lapidi']) await DB.svuota(s);
+      for (const s of ['entries', 'dumps', 'journal', 'photos', 'settimane', 'sogni', 'lettere', 'letture', 'coda', 'lapidi']) await DB.svuota(s);
       ls.del(BOZZA); ls.del(SV_BOZZA);
       cacheFoto.clear();
       await caricaTutto();

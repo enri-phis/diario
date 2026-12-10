@@ -589,3 +589,25 @@ document.addEventListener('click', async ev => {
   toast('Segnato: ' + UMORI[mood - 1].l.toLowerCase() + (energia ? ', energia ' + ENERGIE[energia - 1][1].toLowerCase() : ''));
   route();
 });
+
+/* =========================================================
+   Lettura di Claude (Statistiche): analisi del diario scritta da Claude nelle sessioni in cui l'utente gli dà accesso.
+   Store `letture` (sincronizzato): { id, data (quando è stata scritta), da, a (periodo letto), pagine, sogni,
+   sezioni: [{ titolo, testo }] }. Si mostra l'ultima; le precedenti restano in uno storico.
+   ========================================================= */
+function htmlLettura() {
+  const lista = [...(S.letture || [])].sort((a, b) => (b.data || '').localeCompare(a.data || ''));
+  if (!lista.length) return '';
+  const fmt = d => d ? fmtData(d, { giorno: false, anno: 'auto' }) : '';
+  const paragrafi = t => esc(t || '').split(/\n+/).filter(x => x.trim()).map(x => `<p>${x}</p>`).join('');
+  const corpo = l => (l.sezioni || []).map(s => `<div class="lc-sez"><h4>${esc(s.titolo || '')}</h4>${paragrafi(s.testo)}</div>`).join('');
+  const u = lista[0];
+  return `<section class="card lettura-claude">
+    <div class="lc-testa"><h2>🔎 Lettura di Claude</h2>
+      <small>Aggiornata ${esc(fmt(u.data))} · periodo letto: ${esc(fmt(u.da))} – ${esc(fmt(u.a))}${u.pagine ? ` · ${u.pagine} pagine` : ''}${u.sogni ? ` · ${u.sogni} sogni` : ''}</small></div>
+    ${corpo({ sezioni: (u.sezioni || []).slice(0, 1) })}
+    ${(u.sezioni || []).length > 1 ? `<details class="lc-tutto"><summary>Leggi tutta la lettura (${u.sezioni.length - 1} parti)</summary>${corpo({ sezioni: u.sezioni.slice(1) })}</details>` : ''}
+    ${lista.length > 1 ? `<details class="lc-storico"><summary>Letture precedenti (${lista.length - 1})</summary>${lista.slice(1).map(l => `<details class="lc-vecchia"><summary>${esc(fmt(l.data))} · ${esc(fmt(l.da))} – ${esc(fmt(l.a))}</summary>${corpo(l)}</details>`).join('')}</details>` : ''}
+    <p class="lc-nota">La scrive Claude quando gli chiedi di rileggere il diario: la prossima volta riparte da qui.</p>
+  </section>`;
+}

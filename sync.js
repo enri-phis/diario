@@ -17,7 +17,7 @@ const SYNC = {
   inCorso: false, ancora: false, ultimo: 0, errore: '', fase: 'spento', timer: null, intervallo: null,
   serveGestoBackup: false,
 };
-const SHARD = { entries: ['voci', 16, 'id'], dumps: ['svuota', 4, 'id'], journal: ['cinque', 8, 'date'], settimane: ['settimane', 2, 'id'], sogni: ['sogni', 4, 'id'], lettere: ['lettere', 2, 'id'] };
+const SHARD = { entries: ['voci', 16, 'id'], dumps: ['svuota', 4, 'id'], journal: ['cinque', 8, 'date'], settimane: ['settimane', 2, 'id'], sogni: ['sogni', 4, 'id'], lettere: ['lettere', 2, 'id'], letture: ['letture', 1, 'id'] };
 const PREFISSO_CIFRATO = 'DIARIO1:';
 const API_GITHUB = 'https://api.github.com';
 
@@ -209,7 +209,9 @@ async function scaricaCambiamenti(head, avanza) {
   const commit = await GH.commit(head);
   const remoti = await GH.albero(commit.tree.sha);
   const noti = SYNC.stato.blobs || {};
-  const daScaricare = Object.keys(remoti).filter(p => remoti[p] !== noti[p] && (storeDiPath(p) || p === 'impostazioni.json'));
+  // un archivio ancora vuoto qui (es. 'letture', arrivato con una versione nuova dell'app) va riscaricato anche se il file era già "visto" da una versione vecchia
+  const vuoti = new Set(); for (const s of Object.keys(SHARD)) if (!(await DB.tutti(s)).length) vuoti.add(s);
+  const daScaricare = Object.keys(remoti).filter(p => (remoti[p] !== noti[p] || vuoti.has(storeDiPath(p))) && (storeDiPath(p) || p === 'impostazioni.json'));
   let cambi = 0, fatti = 0;
   await aPiuMani(daScaricare, 4, async p => {
     const byte = await GH.blob(remoti[p]);
