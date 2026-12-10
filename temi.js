@@ -47,8 +47,8 @@ function _testo5(D) {
 function _azioni(conTema = true) {
   return `<div class="top-actions">${conTema ? btnTema() : ''}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div>`;
 }
-function _avvisi() {
-  return `${typeof htmlPromemoriaPassi === 'function' ? htmlPromemoriaPassi() : ''}${typeof htmlCheckin === 'function' ? htmlCheckin() : ''}
+function _avvisi(checkin = true) {
+  return `${typeof htmlPromemoriaPassi === 'function' ? htmlPromemoriaPassi() : ''}${checkin && typeof htmlCheckin === 'function' ? htmlCheckin() : ''}
   ${SYNC.cfg ? `<a href="#impostazioni" class="chip-sync t-sync" data-sync-stato data-fase="${SYNC.fase}">${TESTI_SYNC[SYNC.fase] || ''}</a>` : ''}
   ${SYNC.serveGestoBackup ? `<button class="banner banner-btn" data-backup-gesto><span style="font-size:22px">☁️</span><div><b>Aggiorna il backup su iCloud</b>Il computer chiede il permesso di scrivere nella cartella: tocca qui.</div></button>` : ''}`;
 }
@@ -381,23 +381,19 @@ function homeLuce(el, D) {
   const umOggi = D.umOggi; // check-in veloce se c'è, altrimenti la media delle pagine di oggi
   const u = umOggi || D.umUltimo || UMORI[3];
   const ieri = spostaGiorni(D.oggi, -1);
-  const sotto = umOggi ? `Oggi: ${umOggi.l.toLowerCase()}` : 'Com’è oggi? Scegli qui sotto';
   el.innerHTML = `
   <header class="t-testa lu-testa">${htmlOrologio()}${_azioni()}</header>
   <section class="lu-bolla">
     <button class="lu-icona" data-lu-icona aria-label="Il tuo umore: ${u.l}">${iconaUmore(u)}</button>
     <p class="ve-data">${GIORNI[D.now.getDay()].toUpperCase()} ${D.now.getDate()} ${MESI[D.now.getMonth()].toUpperCase()}</p>
     <h1 class="ve-tit">${D.saluto}${D.nome}</h1>
-    <p class="lu-sotto">${sotto}</p>
   </section>
   <nav class="lu-pills">
     <a class="ve-g" href="#nuova">${ICON.piu}<b>Scrivi</b></a>
     <a class="ve-g" href="#svuota"><svg class="ic-u lu-sole" viewBox="0 0 40 40"><use href="#cie-5"/></svg><b>Svuota</b></a>
     <a class="ve-g" href="#cinque">${_anello5(D.st5)}<b>5 minuti</b></a>
   </nav>
-  ${_avvisi()}
-  <section class="ve-g ve-sett"><small class="t-lab">Questa settimana</small>
-    <div class="ve-giorni">${D.sett.map(g => `<a class="${g.oggi ? 'oggi' : ''}" href="${_hrefGiorno(g.voci, g.d)}">${g.u ? iconaUmore(g.u) : '<i class="t-vuoto"></i>'}<span>${g.lettera}</span></a>`).join('')}</div></section>
+  ${_avvisi(false)}
   ${_ricordi(D)}
   ${D.fr && D.giornoFrase === ieri ? `<a class="ve-g lu-ieri" href="#voce/${D.vociF[0].id}"><small class="t-lab">Ieri, in una frase</small><div class="ve-riga">${iconaUmore(D.umF, '')}<p>${esc(D.fr.frase)}</p></div></a>` : ''}`;
   idrataFoto(el);

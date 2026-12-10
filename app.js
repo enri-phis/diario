@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 17;
+const VERSIONE_APP = 18;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -469,10 +469,11 @@ function htmlPost(e) {
 function htmlTile(e) {
   const m = umoreDi(e.mood);
   const foto = e.photos || [];
-  const testo = e.title || e.text || (e.highlights && (e.highlights.bello || e.highlights.brutto)) || '';
+  // senza foto: l'inizio di quello che hai scritto (anteprima della pagina), non il titolo
+  const testo = (e.text || '').trim() || (e.highlights && (e.highlights.bello || e.highlights.brutto)) || e.title || '';
   return `<a class="tile" href="#voce/${e.id}" style="--mc:${m ? m.c : '#C9A7EB'}">${foto.length
     ? `<img data-foto="${foto[0]}" alt="">${foto.length > 1 ? `<span class="tile-multi">${ICON.multi}</span>` : ''}`
-    : `<div class="tile-txt"><span>${iconaUmore(m)}</span><p>${esc(testo.slice(0, 120))}</p></div>`}</a>`;
+    : `<div class="tile-txt tile-pagina"><span>${iconaUmore(m)}</span><p>${esc(testo.slice(0, 260))}</p></div>`}</a>`;
 }
 async function toggleFav(id, forza) {
   const e = S.entries.find(x => x.id === id);
