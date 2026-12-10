@@ -534,7 +534,7 @@ html[data-stile="essenziale"] .storia .anello > div { background: var(--surface-
 /* =========================================================
    LUCE = Vetro + cielo dell'ora (html[data-stile="vetro"][data-luce="alba|giorno|tramonto|notte"])
    ========================================================= */
-html:root[data-stile="vetro"][data-luce="giorno"] { --t-sfondo: radial-gradient(circle at 15% 6%, #8DC4FF 0, transparent 50%), radial-gradient(circle at 98% 38%, #BFE3FF 0, transparent 46%), radial-gradient(circle at 22% 96%, #FFE2C2 0, transparent 52%), #E8F1FF; }
+html:root[data-stile="vetro"][data-luce="giorno"] { --t-sfondo: radial-gradient(circle at 12% 5%, #BFEAE4 0, transparent 52%), radial-gradient(circle at 96% 90%, #DDEFFB 0, transparent 55%), #EAF7F4; }
 html:root[data-stile="vetro"][data-luce="notte"] { --t-sfondo: radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.4px) 7px 5px / 83px 61px, radial-gradient(circle, rgba(255, 255, 255, .45) 0 .8px, transparent 1.2px) 29px 23px / 47px 79px, radial-gradient(circle at 15% 6%, #2D4BB0 0, transparent 48%), radial-gradient(circle at 98% 38%, #5E2F9E 0, transparent 44%), #0B0E22; }
 html[data-luce] .atmosfera { transition: background 1.2s ease; }
 .lu-ora { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--vetro-bordo, var(--line)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); align-self: center; }
@@ -545,8 +545,6 @@ html[data-luce] .atmosfera { transition: background 1.2s ease; }
 .lu-sotto { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
 .lu-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
 .lu-pills a { display: grid; justify-items: center; gap: 6px; padding: 12px 6px; text-align: center; text-decoration: none; }
-.lu-pills svg { width: 34px; height: 34px; }
-.lu-pills .t-anello { width: 34px; height: 34px; }
 .lu-pills b { font-size: 13.5px; }
 .lu-ieri { margin-top: 14px; text-decoration: none; }
 /* icone Luce: alone del loro colore (come Aura) */
@@ -618,3 +616,8 @@ html[data-stile="cielo"] body:not(.zona-calma), html[data-stile="vetro"] body:no
 .lu-bolla { margin: 34px 0 26px; }
 .lu-bolla .ve-tit { font-size: 34px; }
 .lu-bolla .ve-data { margin-top: 0; }
+/* Home Luce: i tre pulsanti hanno la stessa icona a linea dentro un cerchio dello stesso colore */
+.lu-pills .lu-ic { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #1B7F78; background: rgba(27, 127, 120, .13); }
+.lu-pills .lu-ic svg { width: 24px; height: 24px; }
+.lu-pills .lu-ok { position: absolute; right: -1px; top: -1px; width: 12px; height: 12px; border-radius: 50%; background: #2FBF8A; border: 2px solid var(--bg, #fff); }
+html[data-luce="notte"] .lu-pills .lu-ic { color: #C9D6FF; background: rgba(255, 255, 255, .1); }

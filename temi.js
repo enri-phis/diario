@@ -385,9 +385,9 @@ function homeLuce(el, D) {
     <h1 class="ve-tit">${D.saluto}${D.nome}</h1>
   </section>
   <nav class="lu-pills">
-    <a class="ve-g" href="#nuova">${ICON.piu}<b>Scrivi</b></a>
-    <a class="ve-g" href="#svuota"><svg class="ic-u lu-sole" viewBox="0 0 40 40"><use href="#cie-5"/></svg><b>Svuota</b></a>
-    <a class="ve-g" href="#cinque">${_anello5(D.st5)}<b>5 minuti</b></a>
+    <a class="ve-g" href="#nuova"><span class="lu-ic">${ICON.piu}</span><b>Scrivi</b></a>
+    <a class="ve-g" href="#svuota"><span class="lu-ic">${ICON.svuota}</span><b>Svuota</b></a>
+    <a class="ve-g" href="#cinque"><span class="lu-ic">${ICON.cinque}${D.st5 && D.st5.mattina && D.st5.sera ? '<i class="lu-ok"></i>' : ''}</span><b>5 minuti</b></a>
   </nav>
   ${_avvisi(false)}
   ${_ricordi(D)}
