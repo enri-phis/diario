@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 27;
+const VERSIONE_APP = 28;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -1937,8 +1937,8 @@ function disegnaStats() {
   const enMale = gj.filter(x => x.mattina.sonno && x.mattina.sonno <= 2 && x.mattina.energia).map(x => x.mattina.energia);
   if (enBene.length >= 6 && enMale.length >= 6 && media(enBene) - media(enMale) >= 0.5)
     scoperte.push({ ico: '😴', t: `Quando dormi bene, al mattino hai più energia (${num(media(enBene))} contro ${num(media(enMale))}).` });
-  const htmlAbit = conAbit.length ? `<div class="card barre" style="margin-top:12px"><h4 style="margin:0;font-size:14px">✅ Abitudini <span class="muted" style="font-weight:500">· sui ${conAbit.length} giorni in cui le hai segnate</span></h4>${abit.map(a => {
-    const n = conAbit.filter(x => x.abitudini[a.id]).length, p = n / conAbit.length;
+  const htmlAbit = conAbit.length ? `<div class="card barre" style="margin-top:12px"><h4 style="margin:0;font-size:14px">✅ Abitudini <span class="muted" style="font-weight:500">· sui ${conAbit.length} giorni in cui le hai segnate</span></h4>${abit.map(a => ({ a, n: conAbit.filter(x => x.abitudini[a.id]).length })).filter(x => x.n > 0).sort((u, v) => v.n - u.n).slice(0, 6).map(({ a, n }) => {
+    const p = n / conAbit.length;
     return `<div class="barra-emo"><span class="be-ico">${esc(a.e)}</span><div><div class="be-nome">${esc(a.l)}</div><div class="be-bar"><i style="width:${(p * 100).toFixed(1)}%;--bc:#3FC59B"></i></div></div><span class="be-val">${Math.round(p * 100)}%</span></div>`;
   }).join('')}</div>` : '';
   const html5 = (S.journal.size) ? `<h2 class="sec-title">☀️ 5 minuti</h2>
@@ -1953,22 +1953,23 @@ function disegnaStats() {
     ${htmlAbit}
     ${topGrazie.length ? `<div class="card pad" style="margin-top:12px"><h4 style="margin:0 0 10px;font-size:14px">🙏 Ciò che torna nella tua gratitudine</h4>${topGrazie.map(([w]) => `<span class="parola" style="background:color-mix(in srgb,#FFB547 22%,var(--surface))">${esc(w)}</span>`).join('')}</div>` : ''}` : '';
 
+  // schermata leggera: in vista solo Cosa ho notato, Andamento ed Emozioni; il resto si apre toccando
+  const piega = (h) => h ? h.replace(/<h2 class="sec-title">([\s\S]*?)<\/h2>/, (m, t) => `<details class="stat-sez"><summary>${t}</summary><div class="stat-sez-corpo">`) + '</div></details>' : '';
+  const note = cosaHoNotato(voci);
   box.innerHTML = `
   <div class="tiles">
     <div class="tile-stat"><small>Voci scritte</small><b>${voci.length}</b><span>${nGiorni} ${nGiorni === 1 ? 'giorno raccontato' : 'giorni raccontati'}</span></div>
     <div class="tile-stat"><small>Umore medio</small><b>${um != null ? umoreDi(um).e + ' ' + num(um) : '–'}</b><span>su 5</span></div>
-    <div class="tile-stat"><small>5 minuti</small><b>${giorni5}</b><span>giorni · serie 🔥 ${serie}</span></div>
-    <div class="tile-stat"><small>Svuotatesta</small><b>${dumps.length}</b><span>${dumps.length === 1 ? 'volta' : 'volte'}</span></div>
   </div>
   <h2 class="sec-title">💡 Cosa ho notato</h2>
-  <div class="notato">${cosaHoNotato(voci).map(n => `<div class="nota" style="--nc:${n.c || '#FFC857'}"><span class="n-ico">${n.ico}</span><p>${n.t}</p></div>`).join('')}</div>
+  <div class="notato">${note.slice(0, 3).map(n => `<div class="nota" style="--nc:${n.c || '#FFC857'}"><span class="n-ico">${n.ico}</span><p>${n.t}</p></div>`).join('')}</div>
+  ${note.length > 3 ? `<details class="stat-piu"><summary>Altre ${note.length - 3} cose notate</summary><div class="notato">${note.slice(3).map(n => `<div class="nota" style="--nc:${n.c || '#FFC857'}"><span class="n-ico">${n.ico}</span><p>${n.t}</p></div>`).join('')}</div></details>` : ''}
   <h2 class="sec-title">〰️ Andamento dell’umore</h2>
   <div class="card grafico">${graficoUmore(umoriPerGiorno(da, oggi))}</div>
-  <h2 class="sec-title">🎨 Emozioni<small>scelte + riconosciute nel testo</small></h2>
+  <h2 class="sec-title">🎨 Emozioni<small>lette nelle tue pagine</small></h2>
   <div class="card">${barreEmozioni(voci)}</div>
-  <h2 class="sec-title">🟪 Anno in pixel</h2>
-  <div class="card pixel-box" id="pixel">${htmlPixel(statsStato.anno)}</div>
-  ${htmlParole}${htmlSv}${html5}`;
+  ${piega(`<h2 class="sec-title">🟪 Anno in pixel</h2><div class="card pixel-box" id="pixel">${htmlPixel(statsStato.anno)}</div>`)}
+  ${piega(htmlParole)}${piega(htmlSv)}${piega(html5)}`;
 }
 function viewStats(el) {
   el.innerHTML = `<header class="top"><div><p class="eyebrow">Come stai, davvero</p><h1 class="display">Statistiche</h1></div><div class="top-actions">${btnTema()}</div></header>

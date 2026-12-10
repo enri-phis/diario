@@ -942,3 +942,15 @@ body.zona-calma .atmosfera i { opacity: 0; }
 /* pallino colorato al posto dell'emoji per le emozioni piu' fini */
 .emo-p { display: inline-block; width: .62em; height: .62em; border-radius: 50%; background: var(--c); vertical-align: .04em; margin-right: .1em; box-shadow: 0 0 0 .14em color-mix(in srgb, var(--c) 28%, transparent); }
 .be-ico .emo-p { width: 14px; height: 14px; }
+/* Statistiche leggere: le sezioni secondarie si aprono toccando il titolo */
+.stat-sez { margin-top: 10px; border-top: 1px solid var(--line, rgba(120, 120, 150, .22)); }
+.stat-sez > summary, .stat-piu > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stat-sez > summary::-webkit-details-marker, .stat-piu > summary::-webkit-details-marker { display: none; }
+.stat-sez > summary { font-family: var(--serif); font-size: 19px; font-weight: 600; padding: 14px 2px; }
+.stat-sez > summary small { font-size: 12.5px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+.stat-sez > summary::after, .stat-piu > summary::after { content: '›'; font-size: 22px; line-height: 1; color: var(--muted); transition: transform .2s; }
+.stat-sez[open] > summary::after, .stat-piu[open] > summary::after { transform: rotate(90deg); }
+.stat-sez-corpo { padding-bottom: 8px; }
+.stat-piu { margin-top: 8px; }
+.stat-piu > summary { font-size: 13.5px; font-weight: 700; color: var(--muted); padding: 8px 2px; }
+.stat-piu .notato { margin-top: 8px; }
