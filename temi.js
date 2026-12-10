@@ -374,11 +374,11 @@ function cambiaFaseLuce() {
   const o = $('[data-orologio]'); if (o) o.outerHTML = htmlOrologio();
   toast(imp.luceFase === 'auto' ? 'Cielo automatico: cambia con l’ora' : `Cielo fisso: ${imp.luceFase}`);
 }
-/** Icone dei tre pulsanti della Home: stesso stile a linea, diverse da quelle della barra in basso */
+/** Icone dei tre pulsanti della Home: cerchi che si intersecano, stilizzate, diverse da quelle della barra in basso */
 function luIcone() { return {
-  scrivi: svg('<path d="M4 20l1-4.2L16.6 4.2a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19z"/><path d="M14.5 6.3l3.2 3.2"/>'),
-  svuota: svg('<path d="M7 18a4.5 4.5 0 0 1-.6-8.96 5.8 5.8 0 0 1 11.1 1.2A3.9 3.9 0 0 1 17 18z"/><path d="M9 21.3l.8-1.6M13 21.3l.8-1.6"/>'),
-  cinque: svg('<path d="M7 3h10M7 21h10"/><path d="M8 3v3.5c0 1.6 1.2 2.6 4 5.5-2.8 2.9-4 3.9-4 5.5V21M16 3v3.5c0 1.6-1.2 2.6-4 5.5 2.8 2.9 4 3.9 4 5.5V21"/>')
+  scrivi: svg('<circle cx="12" cy="7.6" r="4.6"/><circle cx="12" cy="16.4" r="4.6"/><circle cx="7.6" cy="12" r="4.6"/><circle cx="16.4" cy="12" r="4.6"/>'),
+  svuota: svg('<circle cx="8" cy="12" r="5.6"/><circle cx="14.6" cy="12" r="3.6"/><circle cx="19.4" cy="12" r="1.8"/>'),
+  cinque: svg('<circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/>')
 }; }
 function homeLuce(el, D) {
   // Tutto al centro: ora piccola in alto, saluto, tre pulsanti. (Il simbolo grande dell’umore è stato tolto il 10/12.)
