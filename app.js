@@ -85,16 +85,18 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 25;
+const VERSIONE_APP = 26;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
 /** Il tema in uso: sempre Luce */
 function stileAttivo() { return 'luce'; }
 /** Fase del cielo di Luce: quella fissata in Impostazioni, oppure dall'ora */
-function faseFissa() { try { return imp.luceFase === 'giorno' || imp.luceFase === 'notte' ? imp.luceFase : null; } catch { return null; } }
+/** Due temi: "classico" (come prima: alba, giorno, tramonto, notte, simbolo al centro) e "menta" (nuovo: giorno e notte, sfondo menta e acqua, icone colorate). Default: menta. */
+const variante = () => { try { return imp.variante === 'classico' ? 'classico' : 'menta'; } catch { return 'menta'; } };
+function faseFissa() { try { const f = imp.luceFase; return f === 'giorno' || f === 'notte' || (variante() === 'classico' && (f === 'alba' || f === 'tramonto')) ? f : null; } catch { return null; } }
 const faseOra = (h) => h == null && faseFissa() ? faseFissa() : faseDaOra(h == null ? new Date().getHours() : h);
-const faseDaOra = h => h >= 7 && h < 19 ? 'giorno' : 'notte';
+const faseDaOra = h => variante() === 'classico' ? (h < 6 ? 'notte' : h < 9 ? 'alba' : h < 17 ? 'giorno' : h < 20 ? 'tramonto' : 'notte') : (h >= 7 && h < 19 ? 'giorno' : 'notte');
 const attrStile = st => st === 'luce' ? 'vetro' : st; // Luce usa l'aspetto di Vetro più il cielo dell'ora
 const notteLuce = () => stileAttivo() === 'luce' && faseOra() === 'notte';
 const setIcone = () => (STILI.find(s => s.k === stileAttivo()) || {}).icone;
@@ -194,12 +196,13 @@ function applicaTema() {
   const r = document.documentElement;
   const st = stileAttivo();
   r.setAttribute('data-stile', attrStile(st));
+  r.setAttribute('data-variante', variante());
   if (st === 'luce') r.setAttribute('data-luce', faseOra()); else r.removeAttribute('data-luce');
   if (st === 'aurora' || notteLuce()) r.setAttribute('data-theme', 'dark');
   else if (imp.tema === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', imp.tema);
   r.setAttribute('data-palette', imp.palette || 'tramonto');
   // colore della barra in alto (ora, Wi-Fi, batteria): quello del cielo di Luce o dello sfondo del tema
-  const CIELO_BARRA = { giorno: '#D2F0EB', notte: '#14205A' };
+  const CIELO_BARRA = { alba: '#FDC8B0', giorno: variante() === 'classico' ? '#A9D0FF' : '#C4EEE8', tramonto: '#FBA57F', notte: '#14205A' };
   const sfondo = (getComputedStyle(r).getPropertyValue('--bg') || '').trim();
   const col = st === 'luce' ? CIELO_BARRA[faseOra()] : sfondo || (temaEffettivo() === 'dark' ? '#0B0A12' : '#FBF7F3');
   $$('meta[name="theme-color"]').forEach(m => { m.setAttribute('content', col); m.removeAttribute('media'); });
@@ -720,12 +723,17 @@ function viewDiario(el) {
   const voci = pagine();
   const nFoto = voci.reduce((s, e) => s + (e.photos ? e.photos.length : 0), 0);
   const nGiorni = new Set(voci.map(e => e.date)).size;
+  // tema classico: accanto a voci/foto/giorni c'e' il cerchio con l'umore di oggi (o dell'ultimo giorno scritto); tema menta: niente
+  const classico = variante() === 'classico';
+  const iniz = ((imp.nome || 'D').trim()[0] || 'D').toUpperCase();
+  const umAvOggi = classico && setIcone() ? umoreDelGiorno(vociDelGiorno(oggiISO())) : null;
+  const umAv = !classico || !setIcone() ? null : umAvOggi || (voci.length ? umoreDelGiorno(vociDelGiorno(vociOrdinate()[0].date)) : null);
   const ricordi = ricordiDi(oggiISO());
   diarioStato.quante = 20;
   el.innerHTML = `
   <header class="top"><div><p class="eyebrow">Il mio</p><h1 class="display">Diario</h1></div>
     <div class="top-actions"><button class="icon-btn" data-az="cerca" aria-label="Cerca">${ICON.cerca}</button><a class="icon-btn" href="#sogni" aria-label="Diario dei sogni">${ICON.sogni}</a>${btnTema()}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div></header>
-  <section class="profilo">
+  <section class="profilo">${classico ? `<div class="avatar ${umAv ? 'avatar-umore' : ''}" ${umAv ? `style="--mc:${umAv.c}" title="Il tuo umore di ${umAvOggi ? 'oggi' : 'l’ultimo giorno scritto'}"` : ''}><span>${umAv ? iconaUmore(umAv) : esc(iniz)}</span></div>` : ''}
     <div class="profilo-num"><div><b>${voci.length}</b><span>voci</span></div><div><b>${nFoto}</b><span>foto</span></div><div><b>${nGiorni}</b><span>giorni</span></div></div></section>
   <div class="cerca ${diarioStato.cerca ? '' : 'hidden'}"><input type="search" id="q" placeholder="Cerca tra i tuoi ricordi…" value="${esc(diarioStato.q)}">
     <div class="chips small">${EMOZIONI.map(em => `<button class="chip ${diarioStato.emo === em.k ? 'on' : ''}" data-emo="${em.k}" style="--cc:${em.c}">${em.e} ${em.l}</button>`).join('')}</div></div>
@@ -2183,10 +2191,12 @@ function viewImpostazioni(el) {
   el.innerHTML = `
   <div class="barra"><button class="icon-btn" data-az="indietro" aria-label="Indietro">${ICON.indietro}</button><span class="barra-tit">Impostazioni</span><span style="width:42px"></span></div>
   <div class="gruppo"><h3>Aspetto</h3><div class="card">
+    <label class="voce-imp"><span class="vi-ico">🎨</span><span class="vi-txt"><b>Tema</b><small>Classico = come prima · Menta = nuovo</small></span>
+      <select id="imp-variante">${[['menta', 'Menta'], ['classico', 'Classico']].map(([k, l]) => `<option value="${k}" ${variante() === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <label class="voce-imp"><span class="vi-ico">🌅</span><span class="vi-txt"><b>Cielo</b><small>Automatico cambia con l’ora; puoi anche fissarlo (o tocca l’ora nella Home)</small></span>
-      <select id="imp-luce-fase">${[['auto', 'Automatico'], ['giorno', 'Giorno'], ['notte', 'Notte']].map(([k, l]) => `<option value="${k}" ${(imp.luceFase || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <label class="voce-imp"><span class="vi-ico">🏠</span><span class="vi-txt"><b>Home</b><small>Pulita = solo saluto e pulsanti · Con simbolo = al centro il simbolo grande del tuo umore, che si muove</small></span>
-      <select id="imp-home">${[['', 'Pulita'], ['1', 'Con simbolo']].map(([k, l]) => `<option value="${k}" ${(imp.homeSimbolo ? '1' : '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <select id="imp-luce-fase">${(variante() === 'classico' ? [['auto', 'Automatico'], ['alba', 'Alba'], ['giorno', 'Giorno'], ['tramonto', 'Tramonto'], ['notte', 'Notte']] : [['auto', 'Automatico'], ['giorno', 'Giorno'], ['notte', 'Notte']]).map(([k, l]) => `<option value="${k}" ${(imp.luceFase || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${variante() === 'classico' ? '' : `<label class="voce-imp"><span class="vi-ico">🏠</span><span class="vi-txt"><b>Home</b><small>Pulita = solo saluto e pulsanti · Con simbolo = al centro il simbolo grande del tuo umore, che si muove</small></span>
+      <select id="imp-home">${[['', 'Pulita'], ['1', 'Con simbolo']].map(([k, l]) => `<option value="${k}" ${(imp.homeSimbolo ? '1' : '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}
     <div class="voce-imp" style="border-bottom:0"><span class="vi-ico">🌗</span><span class="vi-txt"><b>Chiaro o scuro</b><small>Auto = come il sistema · di notte è sempre scuro</small></span><div class="seg-mini">${[['auto', 'Auto'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([k, l]) => `<button data-tema="${k}" class="${imp.tema === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
   </div></div>
   <div class="gruppo"><h3>Tu</h3><div class="card">
@@ -2224,7 +2234,8 @@ function viewImpostazioni(el) {
   nome.addEventListener('input', debounce(() => { imp.nome = nome.value.trim(); syncSegnaImpostazioni(); }, 400));
   $('#imp-file', el).addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importaBackup(f); ev.target.value = ''; });
   $('#imp-luce-fase', el).addEventListener('change', ev => { imp.luceFase = ev.target.value; salvaImp(); applicaTema(); });
-  $('#imp-home', el).addEventListener('change', ev => { imp.homeSimbolo = ev.target.value === '1'; salvaImp(); toast(imp.homeSimbolo ? 'Home con il simbolo al centro' : 'Home pulita'); });
+  $('#imp-variante', el).addEventListener('change', ev => { imp.variante = ev.target.value; if (variante() === 'menta' && (imp.luceFase === 'alba' || imp.luceFase === 'tramonto')) imp.luceFase = 'auto'; salvaImp(); applicaTema(); toast(variante() === 'classico' ? 'Tema classico' : 'Tema menta'); route(); });
+  const hm = $('#imp-home', el); if (hm) hm.addEventListener('change', ev => { imp.homeSimbolo = ev.target.value === '1'; salvaImp(); toast(imp.homeSimbolo ? 'Home con il simbolo al centro' : 'Home pulita'); });
   el.addEventListener('click', async ev => {
     const t = ev.target.closest('[data-az],[data-tema],[data-palette],[data-stile]');
     if (!t) return;

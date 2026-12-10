@@ -45,10 +45,11 @@ function _testo5(D) {
   return D.sera ? 'stasera ci sono 5 minuti' : 'tocca alla mattina';
 }
 function _azioni(conTema = true) {
-  return `<div class="top-actions">${SYNC.cfg ? `<a href="#impostazioni" class="sync-punto" data-sync-punto data-fase="${SYNC.fase}" aria-label="Sincronizzazione" title="Sincronizzazione"></a>` : ''}${conTema ? btnTema() : ''}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div>`;
+  return `<div class="top-actions">${SYNC.cfg && variante() !== 'classico' ? `<a href="#impostazioni" class="sync-punto" data-sync-punto data-fase="${SYNC.fase}" aria-label="Sincronizzazione" title="Sincronizzazione"></a>` : ''}${conTema ? btnTema() : ''}<a class="icon-btn" href="#impostazioni" aria-label="Impostazioni">${ICON.impostazioni}</a></div>`;
 }
 function _avvisi(checkin = true) {
   return `${typeof htmlPromemoriaPassi === 'function' ? htmlPromemoriaPassi() : ''}${checkin && typeof htmlCheckin === 'function' ? htmlCheckin() : ''}
+  ${SYNC.cfg && variante() === 'classico' ? `<a href="#impostazioni" class="chip-sync t-sync" data-sync-stato data-fase="${SYNC.fase}">${TESTI_SYNC[SYNC.fase] || ''}</a>` : ''}
   ${SYNC.serveGestoBackup ? `<button class="banner banner-btn" data-backup-gesto><span style="font-size:22px">☁️</span><div><b>Aggiorna il backup su iCloud</b>Il computer chiede il permesso di scrivere nella cartella: tocca qui.</div></button>` : ''}`;
 }
 function _ricordi(D, titolo = 'Ricordi') {
@@ -359,33 +360,33 @@ document.addEventListener('DOMContentLoaded', () => new MutationObserver(ms => {
 /* =========================================================
    Luce: Vetro + il cielo che cambia con l'ora, icona viva, Svuotatesta col meteo
    ========================================================= */
-const FASI_LUCE = { giorno: ['☀️', 'giorno'], notte: ['🌙', 'notte'] };
+const FASI_LUCE = { alba: ['🌅', 'alba'], giorno: ['☀️', 'giorno'], tramonto: ['🌇', 'tramonto'], notte: ['🌙', 'notte'] };
 function htmlOrologio() {
   const d = new Date(), f = faseOra();
   const fisso = imp.luceFase && imp.luceFase !== 'auto';
   return `<button class="lu-ora" data-orologio aria-label="Cambia il cielo">${FASI_LUCE[f][0]} ${pad(d.getHours())}:${pad(d.getMinutes())} · ${FASI_LUCE[f][1]}${fisso ? ' · fisso' : ''}</button>`;
 }
 /** Toccando l'ora: Automatico → Giorno → Notte → Automatico */
-const FASI_SCELTA = ['auto', 'giorno', 'notte'];
+const FASI_SCELTA = () => variante() === 'classico' ? ['auto', 'alba', 'giorno', 'tramonto', 'notte'] : ['auto', 'giorno', 'notte'];
 function cambiaFaseLuce() {
-  const i = FASI_SCELTA.indexOf(imp.luceFase || 'auto');
-  imp.luceFase = FASI_SCELTA[(i + 1) % FASI_SCELTA.length];
+  const sc = FASI_SCELTA(), i = sc.indexOf(imp.luceFase || 'auto');
+  imp.luceFase = sc[(i + 1) % sc.length];
   salvaImp(); applicaTema();
   const o = $('[data-orologio]'); if (o) o.outerHTML = htmlOrologio();
   toast(imp.luceFase === 'auto' ? 'Cielo automatico: cambia con l’ora' : `Cielo fisso: ${imp.luceFase}`);
 }
-/** Icone dei tre pulsanti della Home: Scrivi = un semplice più, Svuota e 5 minuti = cerchi che si intersecano; stilizzate, diverse da quelle della barra in basso */
+/** Icone dei tre pulsanti della Home: tema Menta: icone semplici e diverse tra loro (più, goccia, scintilla, luna, busta), ognuna col suo colore (.c-*) */
 function luIcone() { return {
   scrivi: svg('<path d="M12 5v14M5 12h14"/>'),
-  svuota: svg('<circle cx="8" cy="12" r="5.6"/><circle cx="14.6" cy="12" r="3.6"/><circle cx="19.4" cy="12" r="1.8"/>'),
-  cinque: svg('<circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/>'),
-  sogni: svg('<circle cx="10.6" cy="12.4" r="7"/><circle cx="15.4" cy="9.4" r="5.4"/>'),
+  svuota: svg('<path d="M12 3.2c3.4 4.2 6 7.1 6 10.3a6 6 0 0 1-12 0c0-3.2 2.6-6.1 6-10.3z"/>'),
+  cinque: svg('<path d="M12 3l2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3z"/>'),
+  sogni: svg('<path d="M20 14.2A8.4 8.4 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/>'),
   lettere: svg('<rect x="3.5" y="6" width="17" height="12" rx="3.2"/><path d="M4.2 8.2L12 13.4l7.8-5.2"/>')
 }; }
 function homeLuce(el, D) {
   // Tutto al centro: ora piccola in alto, saluto, tre pulsanti. (Il simbolo grande dell’umore è stato tolto il 10/12.)
   // La frase di ieri va in fondo, e solo se ieri hai scritto.
-  const sim = !!imp.homeSimbolo, u = D.umOggi || D.umUltimo || UMORI[3]; // Home "con simbolo": icona grande dell'umore di oggi
+  const classico = variante() === 'classico', sim = classico || !!imp.homeSimbolo, u = D.umOggi || D.umUltimo || UMORI[3]; // Home "con simbolo": icona grande dell'umore di oggi
   const ieri = spostaGiorni(D.oggi, -1);
   el.innerHTML = `
   <header class="t-testa lu-testa">${htmlOrologio()}${_azioni()}</header>
@@ -395,15 +396,17 @@ function homeLuce(el, D) {
     <h1 class="ve-tit">${D.saluto}${D.nome}</h1>
   </section>
   <nav class="lu-pills">
-    <a class="ve-g" href="#nuova"><span class="lu-ic">${luIcone().scrivi}</span><b>Scrivi</b></a>
-    <a class="ve-g" href="#svuota"><span class="lu-ic">${luIcone().svuota}</span><b>Svuota</b></a>
-    <a class="ve-g" href="#cinque"><span class="lu-ic">${luIcone().cinque}${D.st5 && D.st5.mattina && D.st5.sera ? '<i class="lu-ok"></i>' : ''}</span><b>5 minuti</b></a>
+    ${classico ? `<a class="ve-g" href="#nuova">${ICON.piu}<b>Scrivi</b></a>
+    <a class="ve-g" href="#svuota"><svg class="ic-u lu-sole" viewBox="0 0 40 40"><use href="#cie-5"/></svg><b>Svuota</b></a>
+    <a class="ve-g" href="#cinque">${_anello5(D.st5)}<b>5 minuti</b></a>` : `<a class="ve-g" href="#nuova"><span class="lu-ic c-scrivi">${luIcone().scrivi}</span><b>Scrivi</b></a>
+    <a class="ve-g" href="#svuota"><span class="lu-ic c-svuota">${luIcone().svuota}</span><b>Svuota</b></a>
+    <a class="ve-g" href="#cinque"><span class="lu-ic c-cinque">${luIcone().cinque}${D.st5 && D.st5.mattina && D.st5.sera ? '<i class="lu-ok"></i>' : ''}</span><b>5 minuti</b></a>`}
   </nav>
   ${_avvisi(false)}
   ${_ricordi(D)}
   ${D.fr && D.giornoFrase === ieri ? `<a class="ve-g lu-ieri" href="#voce/${D.vociF[0].id}"><small class="t-lab">Ieri, in una frase</small><div class="ve-riga">${iconaUmore(D.umF, '')}<p>${esc(D.fr.frase)}</p></div></a>` : ''}`;
   idrataFoto(el);
-  if (imp.homeSimbolo) {
+  if (sim) {
   // movimento fatto in JS (Web Animations): funziona anche con "Riduci movimento" attivo sull'iPhone
   const ic = $('.lu-icona svg', el);
   // galleggia: su e giù ben visibile, ondeggia a destra e sinistra e "respira"

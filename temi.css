@@ -534,8 +534,13 @@ html[data-stile="essenziale"] .storia .anello > div { background: var(--surface-
 /* =========================================================
    LUCE = Vetro + cielo dell'ora (html[data-stile="vetro"][data-luce="alba|giorno|tramonto|notte"])
    ========================================================= */
-html:root[data-stile="vetro"][data-luce="giorno"] { --t-sfondo: radial-gradient(circle at 12% 5%, #BFEAE4 0, transparent 52%), radial-gradient(circle at 96% 90%, #DDEFFB 0, transparent 55%), #EAF7F4; }
+html:root[data-stile="vetro"][data-luce="alba"] { --t-sfondo: radial-gradient(circle at 15% 6%, #FFC9A6 0, transparent 50%), radial-gradient(circle at 98% 38%, #FFA7BC 0, transparent 46%), radial-gradient(circle at 22% 96%, #B6A0F0 0, transparent 52%), #FBE6E2; }
+html:root[data-stile="vetro"][data-luce="giorno"] { --t-sfondo: radial-gradient(circle at 15% 6%, #8DC4FF 0, transparent 50%), radial-gradient(circle at 98% 38%, #BFE3FF 0, transparent 46%), radial-gradient(circle at 22% 96%, #FFE2C2 0, transparent 52%), #E8F1FF; }
+html:root[data-stile="vetro"][data-luce="tramonto"] { --t-sfondo: radial-gradient(circle at 15% 6%, #FF9E68 0, transparent 50%), radial-gradient(circle at 98% 38%, #FF6F97 0, transparent 46%), radial-gradient(circle at 22% 96%, #7B5ADF 0, transparent 52%), #FFD9C7; }
 html:root[data-stile="vetro"][data-luce="notte"] { --t-sfondo: radial-gradient(circle, rgba(255, 255, 255, .8) 0 1px, transparent 1.4px) 7px 5px / 83px 61px, radial-gradient(circle, rgba(255, 255, 255, .45) 0 .8px, transparent 1.2px) 29px 23px / 47px 79px, radial-gradient(circle at 15% 6%, #2D4BB0 0, transparent 48%), radial-gradient(circle at 98% 38%, #5E2F9E 0, transparent 44%), #0B0E22; }
+/* Luce: scritte leggibili sul cielo del tramonto (fondo viola/rosa) */
+html:root[data-stile="vetro"][data-luce="tramonto"]:not([data-theme="dark"]) { --muted: #3F3552; --faint: #6E6283; --surface: rgba(255, 255, 255, .62); --text: #120E22; }
+html:root[data-stile="vetro"][data-luce="alba"]:not([data-theme="dark"]) { --muted: #47405A; --surface: rgba(255, 255, 255, .55); }
 html[data-luce] .atmosfera { transition: background 1.2s ease; }
 .lu-ora { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; padding: 6px 12px; border-radius: 99px; background: var(--surface); border: 1px solid var(--vetro-bordo, var(--line)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); align-self: center; }
 .lu-testa { align-items: center; }
@@ -613,9 +618,11 @@ html[data-stile="cielo"] body:not(.zona-calma), html[data-stile="vetro"] body:no
 .sync-punto[data-fase="spento"] { display: none; }
 @keyframes sync-pulsa { 50% { opacity: .35; } }
 /* Home Luce senza simbolo centrale: ora e saluto in alto, ben leggibili */
-.lu-bolla { margin: 34px 0 26px; }
-.lu-bolla .ve-tit { font-size: 34px; }
-.lu-bolla .ve-data { margin-top: 0; }
+html[data-variante="menta"] .lu-bolla:not(.con-simbolo) { margin: 34px 0 26px; }
+html[data-variante="menta"] .lu-bolla:not(.con-simbolo) .ve-tit { font-size: 34px; }
+html[data-variante="menta"] .lu-bolla:not(.con-simbolo) .ve-data { margin-top: 0; }
+.lu-pills > a > svg { width: 34px; height: 34px; }
+.lu-pills > a > .t-anello { width: 34px; height: 34px; }
 /* Home Luce: i tre pulsanti hanno la stessa icona a linea dentro un cerchio dello stesso colore */
 .lu-ic { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #1B7F78; background: rgba(27, 127, 120, .13); }
 .lu-pills .lu-ic svg { width: 32px; height: 32px; stroke-width: 1.5; }
@@ -634,3 +641,14 @@ html[data-luce="notte"] .lu-ic { color: #C9D6FF; background: rgba(255, 255, 255,
 .lu-bolla.con-simbolo .ve-tit { font-size: 28px; margin: 2px 0 0; }
 .lu-icona { flex: none; border: 0; background: none; padding: 10px; cursor: pointer; }
 .lu-icona svg.ic-u { width: 132px; height: 132px; filter: drop-shadow(0 0 16px var(--gl, rgba(40, 50, 120, .3))); }
+
+/* ===== Tema MENTA: sfondo del giorno piu' vivo (menta, acqua, cielo) ===== */
+html:root[data-variante="menta"][data-stile="vetro"][data-luce="giorno"] { --t-sfondo: radial-gradient(circle at 8% 4%, #62D2C0 0, transparent 54%), radial-gradient(circle at 100% 32%, #8FD6F2 0, transparent 52%), radial-gradient(circle at 18% 100%, #BDEFD8 0, transparent 56%), #DDF5F0; }
+/* icone colorate del tema Menta: ognuna ha il suo colore (--ic di giorno, --icn di notte) */
+.lu-ic { color: var(--ic, #1B7F78); background: color-mix(in srgb, var(--ic, #1B7F78) 14%, #fff); }
+html[data-luce="notte"] .lu-ic { color: var(--icn, #C9D6FF); background: color-mix(in srgb, var(--icn, #C9D6FF) 16%, transparent); }
+.c-scrivi { --ic: #E5533F; --icn: #FF8A78; }
+.c-svuota { --ic: #1E88D6; --icn: #6CC0FF; }
+.c-cinque { --ic: #D98A0B; --icn: #FFC15A; }
+.c-sogni { --ic: #6F5FE0; --icn: #A99BFF; }
+.c-lettere { --ic: #D6417A; --icn: #FF8FB5; }

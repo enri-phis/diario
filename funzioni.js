@@ -548,8 +548,8 @@ function letteraEditor(el) {
 /* ---------- in Home: lettere da aprire e collegamenti a Sogni / Lettere ---------- */
 function htmlExtraHome() {
   const nuove = S.lettere.filter(l => letteraAperta(l) && !l.letta);
-  return `${nuove.length ? `<a class="card lettera nuova banner-lettera" href="#lettere/${nuove[0].id}"><span class="lt-ico lu-ic">${luIcone().lettere}<i class="lu-ok"></i></span><div><b>Hai una lettera da aprire</b><small>L’hai scritta ${fmtData(isoDate(new Date(nuove[0].scritta)), { anno: 'sempre' })}</small></div></a>` : ''}
-  <nav class="extra-link"><a class="card" href="#sogni"><span class="lu-ic">${luIcone().sogni}</span><b>Diario dei sogni</b></a><a class="card" href="#lettere"><span class="lu-ic">${luIcone().lettere}</span><b>Lettere al futuro</b></a></nav>`;
+  return `${nuove.length ? `<a class="card lettera nuova banner-lettera" href="#lettere/${nuove[0].id}">${variante() === 'classico' ? '<span class="lt-ico">💌</span>' : `<span class="lt-ico lu-ic c-lettere">${luIcone().lettere}<i class="lu-ok"></i></span>`}<div><b>Hai una lettera da aprire</b><small>L’hai scritta ${fmtData(isoDate(new Date(nuove[0].scritta)), { anno: 'sempre' })}</small></div></a>` : ''}
+  <nav class="extra-link"><a class="card" href="#sogni">${variante() === 'classico' ? '<span>🌙</span>' : `<span class="lu-ic c-sogni">${luIcone().sogni}</span>`}<b>Diario dei sogni</b></a><a class="card" href="#lettere">${variante() === 'classico' ? '<span>✉️</span>' : `<span class="lu-ic c-lettere">${luIcone().lettere}</span>`}<b>Lettere al futuro</b></a></nav>`;
 }
 
 /* =========================================================
