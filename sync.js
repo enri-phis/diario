@@ -205,6 +205,12 @@ async function aPiuMani(lista, mani, fn) {
 }
 
 /* ---------- 1) scaricare ---------- */
+/** c'è un archivio vuoto qui ma con file su GitHub? (es. 'letture' già "visto" da una versione vecchia dell'app): va riscaricato */
+async function archiviMancanti() {
+  const noti = Object.keys(SYNC.stato.blobs || {});
+  for (const s of Object.keys(SHARD)) if (noti.some(p => storeDiPath(p) === s) && !(await DB.tutti(s)).length) return true;
+  return false;
+}
 async function scaricaCambiamenti(head, avanza) {
   const commit = await GH.commit(head);
   const remoti = await GH.albero(commit.tree.sha);
@@ -303,7 +309,7 @@ async function sincronizza(opz = {}) {
     const fotoCaricate = new Map();
     for (let tentativo = 0; tentativo < 5; tentativo++) {
       const head = await GH.ramo();
-      if (head !== SYNC.stato.head) cambi += await scaricaCambiamenti(head, avanza);
+      if (head !== SYNC.stato.head || (!SYNC.vuotiControllati && (SYNC.vuotiControllati = true) && await archiviMancanti())) cambi += await scaricaCambiamenti(head, avanza);
       const esito = await inviaModifiche(head, avanza, fotoCaricate);
       if (esito !== 'conflitto') break;
       if (tentativo === 4) throw new Error('Troppi salvataggi contemporanei: riprovo tra poco.');
