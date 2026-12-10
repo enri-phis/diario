@@ -352,25 +352,51 @@ function inizioAnalisi(testo) {
   const dentro = /\b(analisi|interpretazione)([ \t]+(del|dei)[ \t]+sogn[oi])?[ \t]*:/i.exec(t);
   const cand = [riga && { i: riga.index + riga[1].length, f: riga.index + riga[0].length }, dentro && { i: dentro.index, f: dentro.index + dentro[0].length }]
     .filter(c => c && c.i > 0 && t.slice(0, c.i).trim()).sort((a, b) => a.i - b.i);
-  return cand[0] || null;
+  return cand[0] || analisiSenzaTitolo(t);
 }
-/** Separa sogno e analisi nei sogni scritti prima che ci fosse il campo "Analisi" (una volta sola per sogno) */
-async function separaAnalisiSogni() {
-  for (const s of S.sogni) {
-    if (s.analisi || s.analisiControllata) continue;
-    const c = inizioAnalisi(s.testo);
-    const nuovo = Object.assign({}, s, { analisiControllata: true });
-    if (c) { nuovo.analisi = s.testo.slice(c.f).trim(); nuovo.testo = s.testo.slice(0, c.i).trim(); }
-    if (!c) { Object.assign(s, { analisiControllata: true }); continue; } // niente da separare: non serve riscriverlo
-    nuovo.updated = Date.now();
-    await DB.put('sogni', nuovo);
-    Object.assign(s, nuovo);
+/* Analisi scritta senza "Analisi:": il punto da cui si inizia a ragionare sul sogno invece di raccontarlo */
+const RAGIONA_FORTE = /\b(secondo me|penso che|credo che|mi sa che|significa|significherebbe|simboleggi\w*|rappresent\w*|mi ricorda|mi fa pensare|mi fa venire in mente|potrebbe (essere|significare|rappresentare|voler dire|indicare|riferirsi)|vuol dire|voglia dire|rispecchi\w*|riflett\w*|interpret\w*|legat[oaie] a|collegat[oaie] a|riferit[oaie] a|questo sogno|il sogno (è|e'|mi|parla|rappresenta|nasce|viene)|nella (vita reale|realtà|realta)|nella mia vita|in questo periodo|ultimamente|inconscio|subconscio|simbolo|simbolic\w*)\b/i;
+const RAGIONA_DEBOLE = /\b(forse|probabilmente|perch[eé]|quindi|infatti|sicuramente|di sicuro)\b/i;
+function analisiSenzaTitolo(t) {
+  // 1) a paragrafi: il primo paragrafo racconta, uno dei successivi ragiona
+  const par = []; const reP = /[^\n]+(?:\n(?!\s*\n)[^\n]+)*/g; let m;
+  while ((m = reP.exec(t))) if (m[0].trim()) par.push({ i: m.index, s: m[0] });
+  if (par.length >= 2 && !RAGIONA_FORTE.test(par[0].s)) {
+    const k = par.findIndex((p, j) => j > 0 && RAGIONA_FORTE.test(p.s));
+    if (k > 0) return { i: par[k].i, f: par[k].i, auto: true };
   }
+  // 2) a frasi: da una frase in poi quasi tutto è ragionamento (almeno metà delle frasi rimaste)
+  const fr = []; const reF = /[^.!?…\n]+[.!?…]*/g;
+  while ((m = reF.exec(t))) if (m[0].trim()) fr.push({ i: m.index + (m[0].length - m[0].trimStart().length), s: m[0] });
+  if (fr.length < 2) return null;
+  for (let k = 1; k < fr.length; k++) {
+    if (!RAGIONA_FORTE.test(fr[k].s)) continue;
+    const coda = fr.slice(k), conRag = coda.filter(x => RAGIONA_FORTE.test(x.s) || RAGIONA_DEBOLE.test(x.s)).length;
+    if (conRag / coda.length >= .5) return { i: fr[k].i, f: fr[k].i, auto: true };
+  }
+  return null;
+}
+/** Separa sogno e analisi nei sogni scritti prima che ci fosse il campo "Analisi" (una volta sola per sogno).
+ *  Il testo com'era resta in `testoIntero`: dall'editor si può rimettere insieme con un tocco. */
+const ANALISI_V = 2;
+async function separaAnalisiSogni() {
+  let n = 0;
+  for (const s of S.sogni) {
+    if (s.analisi || (s.analisiV || 0) >= ANALISI_V) continue;
+    const c = inizioAnalisi(s.testo);
+    if (!c) { s.analisiV = ANALISI_V; continue; } // niente da separare: non serve riscriverlo
+    const nuovo = Object.assign({}, s, { analisiV: ANALISI_V, analisiControllata: true, testoIntero: s.testo, analisi: s.testo.slice(c.f).trim(), testo: s.testo.slice(0, c.i).trim(), updated: Date.now() });
+    await DB.put('sogni', nuovo);
+    Object.assign(s, nuovo); n++;
+  }
+  return n;
 }
 function viewSogni(el, arg) {
   document.body.classList.add('zona-calma');
   if (arg) return sognoEditor(el, arg === 'nuovo' ? null : arg);
-  if (S.sogni.some(s => !s.analisi && !s.analisiControllata && inizioAnalisi(s.testo))) { separaAnalisiSogni().then(() => { if (location.hash === '#sogni') route(); }); }
+  if (S.sogni.some(s => !s.analisi && (s.analisiV || 0) < ANALISI_V && inizioAnalisi(s.testo))) {
+    separaAnalisiSogni().then(n => { if (n) toast(`Ho separato l’analisi in ${n} ${n === 1 ? 'sogno' : 'sogni'}: aprili per controllare`); if (location.hash === '#sogni') route(); });
+  }
   const lista = [...S.sogni].sort((a, b) => (b.date + (b.created || 0)).localeCompare(a.date + (a.created || 0)));
   const simboli = new Map();
   for (const s of lista) for (const t of (s.tag || [])) simboli.set(t, (simboli.get(t) || 0) + 1);
@@ -392,9 +418,9 @@ function viewSogni(el, arg) {
 function sognoEditor(el, id) {
   const es = id ? S.sogni.find(s => s.id === id) : null;
   if (id && !es) { location.replace('#sogni'); return; }
-  const s = es ? clona(es) : { id: 'g' + uid(), date: oggiISO(), titolo: '', testo: '', analisi: '', tipi: [], nitidezza: 0, risveglio: 0, tag: [], analisiControllata: true };
+  const s = es ? clona(es) : { id: 'g' + uid(), date: oggiISO(), titolo: '', testo: '', analisi: '', tipi: [], nitidezza: 0, risveglio: 0, tag: [], analisiControllata: true, analisiV: ANALISI_V };
   // un sogno scritto tutto insieme che non è ancora stato separato: proponi già la divisione nei due campi
-  if (es && !s.analisi && !s.analisiControllata) { const c = inizioAnalisi(s.testo); if (c) { s.analisi = s.testo.slice(c.f).trim(); s.testo = s.testo.slice(0, c.i).trim(); } }
+  if (es && !s.analisi && (s.analisiV || 0) < ANALISI_V) { const c = inizioAnalisi(s.testo); if (c) { s.testoIntero = s.testo; s.analisi = s.testo.slice(c.f).trim(); s.testo = s.testo.slice(0, c.i).trim(); } }
   el.innerHTML = `<div class="calma-sfondo"></div>
   <div class="barra"><a class="icon-btn flat" href="#sogni" aria-label="Indietro" style="color:#fff">${ICON.indietro}</a><span class="barra-tit">${es ? 'Il sogno' : 'Nuovo sogno'}</span><button class="btn white sm" data-az="salva">Salva</button></div>
   <div class="sg-editor">
@@ -403,6 +429,7 @@ function sognoEditor(el, id) {
     <h3 class="ed-label">Il sogno</h3>
     <textarea class="sg-testo" id="sg-testo" placeholder="Cosa hai sognato? Scrivi tutto quello che ricordi, anche i pezzi sparsi…">${esc(s.testo)}</textarea>
     <button class="sg-sposta" data-az="sposta" type="button">↓ Sposta nell’analisi la parte selezionata (o da dove hai il cursore in poi)</button>
+    ${s.testoIntero && s.analisi ? `<button class="sg-sposta" data-az="rimetti" type="button">↺ L’ho separato io in automatico: se è sbagliato, rimetti tutto nel sogno</button>` : ''}
     <h3 class="ed-label">Analisi del sogno</h3>
     <textarea class="sg-testo sg-analisi" id="sg-analisi" placeholder="Cosa pensi che voglia dire? Cosa ti ricorda della tua vita?">${esc(s.analisi || '')}</textarea>
     <h3 class="ed-label">Che sogno era?</h3>
@@ -425,6 +452,10 @@ function sognoEditor(el, id) {
   el.addEventListener('click', async ev => {
     const b = ev.target.closest('[data-tipo],[data-nit],[data-ris],[data-az]');
     if (!b) return;
+    if (b.dataset.az === 'rimetti') {
+      t.value = s.testoIntero; an.value = ''; s.testoIntero = ''; autosize(t); autosize(an); b.remove();
+      toast('Rimesso tutto nel sogno: tocca Salva per tenerlo così'); return;
+    }
     if (b.dataset.az === 'sposta') {
       const [i, f] = sel || [t.value.length, t.value.length];
       const pezzo = (i === f ? t.value.slice(i) : t.value.slice(i, f)).trim();
@@ -443,7 +474,7 @@ function sognoEditor(el, id) {
       toast('Sogno eliminato'); location.replace('#sogni'); return;
     }
     if (b.dataset.az === 'salva') {
-      s.date = $('#sg-data', el).value || oggiISO(); s.titolo = $('#sg-titolo', el).value.trim(); s.testo = t.value.trim(); s.analisi = an.value.trim(); s.analisiControllata = true;
+      s.date = $('#sg-data', el).value || oggiISO(); s.titolo = $('#sg-titolo', el).value.trim(); s.testo = t.value.trim(); s.analisi = an.value.trim(); s.analisiControllata = true; s.analisiV = ANALISI_V;
       s.tag = $('#sg-tag', el).value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
       if (!s.testo && !s.titolo) { toast('Scrivi almeno qualcosa del sogno'); return; }
       s.created = s.created || Date.now(); s.updated = Date.now();
