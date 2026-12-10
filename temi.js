@@ -378,7 +378,9 @@ function cambiaFaseLuce() {
 function luIcone() { return {
   scrivi: svg('<path d="M12 5v14M5 12h14"/>'),
   svuota: svg('<circle cx="8" cy="12" r="5.6"/><circle cx="14.6" cy="12" r="3.6"/><circle cx="19.4" cy="12" r="1.8"/>'),
-  cinque: svg('<circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/>')
+  cinque: svg('<circle cx="9" cy="12" r="5.6"/><circle cx="15" cy="12" r="5.6"/>'),
+  sogni: svg('<circle cx="10.6" cy="12.4" r="7"/><circle cx="15.4" cy="9.4" r="5.4"/>'),
+  lettere: svg('<rect x="3.5" y="6" width="17" height="12" rx="3.2"/><path d="M4.2 8.2L12 13.4l7.8-5.2"/>')
 }; }
 function homeLuce(el, D) {
   // Tutto al centro: ora piccola in alto, saluto, tre pulsanti. (Il simbolo grande dell’umore è stato tolto il 10/12.)
