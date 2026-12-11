@@ -266,7 +266,7 @@ function decoraCinque(el, data, seraPrima) {
   {
     const seg = document.createElement('div');
     seg.className = 't-seg';
-    seg.innerHTML = '<button data-parte="mattina">☀️ Mattina</button><button data-parte="sera">🌙 Sera</button>';
+    seg.innerHTML = '<button data-parte="mattina">Mattina</button><button data-parte="sera">Sera</button>';
     spunto.after(seg);
     const scegli = parte => {
       const on = parte === 'mattina' ? cM : cS, off = parte === 'mattina' ? cS : cM;

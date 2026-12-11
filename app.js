@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 31;
+const VERSIONE_APP = 32;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -396,8 +396,8 @@ function statoCinque(j) {
   const qualcosa = a => a.some(x => x && String(x).trim());
   const m = j.mattina || {}, s = j.sera || {};
   return {
-    mattina: qualcosa([...(m.grazie || []), ...(m.fantastico || []), m.affermazione, m.priorita, m.ostacolo]) || m.energia > 0 || m.sonno > 0,
-    sera: qualcosa([...(s.belle || []), s.meglio, s.imparato, s.gentilezza, s.domani]) || s.umore > 0 || !!s.foto,
+    mattina: qualcosa([...(m.grazie || []), ...(m.fantastico || []), m.affermazione, m.priorita, m.ostacolo, m.essere]) || m.energia > 0 || m.sonno > 0,
+    sera: qualcosa([...(s.belle || []), s.meglio, s.imparato, s.gentilezza, s.domani, s.affrontato, s.migliorato]) || s.umore > 0 || !!s.foto,
   };
 }
 const cinqueFatto = d => { const s = statoCinque(S.journal.get(d)); return s.mattina || s.sera; };
@@ -1100,8 +1100,7 @@ function viewSvuota(el, arg) {
         <p>Scrivi tutto, senza filtri e senza rileggere. Quello che scrivi qui resta qui, lontano dal diario.</p></div>
       <div class="sfera"></div>
       ${htmlTensione('Quanta tensione senti adesso?', st.prima)}
-      <div class="sv-azioni"><button class="btn white block" data-az="inizia">Inizia a scrivere</button>
-        <button class="btn glass block" data-az="respira">${ICON.respira} Prima respira un minuto</button></div>
+      <div class="sv-azioni"><button class="btn white block" data-az="inizia">Inizia a scrivere</button></div>
       <a class="vetro sv-link" href="#svuota/archivio">${ICON.archivio}<div><b>Archivio</b><small>${n ? `${n} ${n === 1 ? 'pensiero messo qui' : 'pensieri messi qui'}${delta != null && delta > 0 ? ` · tensione −${num(delta)} in media` : ''}` : 'Ancora vuoto'}</small></div><span class="vai">${ICON.avanti}</span></a>`;
       collegaTensione(el, n => { st.prima = n; });
     } else if (fase === 'scrivi') {
@@ -1285,50 +1284,20 @@ const SFIDE = [
   { t: 'Un no gentile', d: 'Rifiuta con gentilezza almeno una cosa che non vuoi fare.' },
   { t: 'Sorrisi', d: 'Sorridi alle persone che incontri, anche agli sconosciuti.' },
 ];
-const DOMANDE = [
-  'Verso cosa sto costruendo, in questo periodo?',
-  'Cosa mi sta togliendo energia?',
-  'Cosa sto rimandando, e cosa mi frena?',
-  'Cosa do per scontato che invece è prezioso?',
-  'Cosa ho imparato di recente su di me?',
-  'Cosa conta davvero per me, adesso?',
-  'Quale intenzione voglio portare nei prossimi giorni?',
-  'Chi mi fa stare bene, e quando l’ho visto l’ultima volta?',
-  'Cosa farei oggi se non avessi paura di sbagliare?',
-  'Qual è un piccolo passo verso un sogno che ho?',
-  'Cosa mi ha fatto ridere di recente?',
-  'Che consiglio darei a me di un anno fa?',
-  'Dove mi sento più a casa?',
-  'Quale abitudine vorrei lasciare andare?',
-  'Quale abitudine vorrei coltivare?',
-  'Quali sono tre qualità che apprezzo in me?',
-  'Quando ho fatto qualcosa per la prima volta, l’ultima volta?',
-  'Cosa mi dà pace?',
-  'Cosa mi preoccupa, e quanto di questo dipende da me?',
-  'Quale ricordo mi scalda il cuore?',
-  'A quale persona sono riconoscente, e gliel’ho mai detto?',
-  'Cosa vorrei che gli altri sapessero di me?',
-  'Cosa mi manca in questo periodo?',
-  'Cosa mi riesce meglio rispetto a un anno fa?',
-  'Che cosa sto imparando ad accettare?',
-  'Come vorrei sentirmi stasera?',
-  'Qual è la cosa più gentile che qualcuno ha fatto per me?',
-  'Cosa posso semplificare nella mia vita?',
-  'Quale posto vorrei vedere, e perché?',
-  'Cosa mi ispira in questo momento?',
-  'Che cosa mi fa perdere la nozione del tempo?',
-  'A cosa posso dire di no questa settimana?',
-  'Cosa mi dà energia?',
-  'Qual è una paura che ho superato?',
-  'Cosa direi a un amico che si sente come me oggi?',
-  'Cosa vorrei ricordare di questo periodo, tra dieci anni?',
-  'Quale piccolo piacere posso concedermi oggi?',
-  'Cosa sto aspettando con entusiasmo?',
-  'Che cosa ho fatto bene questa settimana?',
-  'Chi posso aiutare, anche con poco?',
-  'Come definirei una buona giornata?',
-  'Cosa voglio smettere di rimandare?',
+/** Domande profonde: una al giorno, a rotazione tra i temi (il tema cambia ogni giorno). Con una seconda domanda che scava. */
+const DOMANDE_TEMI = [
+  { tema: 'Sguardo degli altri', q: ['Quando oggi mi sono preoccupato di cosa pensassero gli altri, cosa temevo davvero?', 'Se nessuno potesse giudicarmi, cosa farei diversamente questa settimana?', 'Di chi cerco l’approvazione, e cosa succederebbe se non la ottenessi?', 'Quale mia qualità ho nascosto per non sembrare “troppo”?', 'Cosa direi a un amico che si sente giudicato come mi sento io?'] },
+  { tema: 'Desideri e bisogni', q: ['Cosa desidero davvero, adesso, e a cosa sto dicendo di no?', 'Cosa mi mancava oggi, anche se non l’ho detto a nessuno?', 'Quando ho ottenuto ciò che volevo con tutte le mie forze, com’è stato davvero?', 'Di cosa ho bisogno che non mi sto concedendo?', 'Cosa mi fa sentire vivo, e quand’è stata l’ultima volta?'] },
+  { tema: 'Relazioni', q: ['Chi mi ha fatto sentire a mio agio oggi, e cosa faceva di diverso?', 'Cosa non ho detto a qualcuno a cui tengo?', 'In quale relazione sono più me stesso? E in quale meno?', 'Cosa posso dare oggi a chi amo senza aspettarmi niente?', 'Dove sto trattenendo qualcosa per paura di rovinare le cose?'] },
+  { tema: 'Lavoro e valore', q: ['Dove misuro il mio valore da quanto produco, e cosa sarebbe “abbastanza”?', 'Cosa mi piace davvero del mio lavoro, e cosa sopporto soltanto?', 'Comunque vada il periodo di prova, cosa resterebbe di me?', 'Cosa ho fatto oggi che mi rende fiero, anche se nessuno l’ha notato?', 'Cosa vorrei imparare, se potessi scegliere liberamente?'] },
+  { tema: 'Corpo ed energia', q: ['Cosa mi ha detto il mio corpo oggi, e l’ho ascoltato?', 'Quando mi sono sentito a mio agio nel mio corpo?', 'Cosa mi ricarica davvero, e cosa mi svuota senza che me ne accorga?', 'Che rapporto ho con la stanchezza: la ascolto o la combatto?', 'Che gesto di cura posso farmi domani?'] },
+  { tema: 'Rimuginio', q: ['Su cosa ho rimuginato di più oggi, e cosa potevo farci davvero?', 'Quel pensiero che ritorna: è un fatto, una paura o un desiderio?', 'Cosa direbbe la parte più calma di me su ciò che mi preoccupa?', 'Cosa posso lasciare andare stasera?', 'Qual è lo scenario peggiore che temo, e come lo affronterei?'] },
+  { tema: 'Valori e direzione', q: ['Quale valore ho vissuto di più oggi, e quale ho tradito?', 'Che persona voglio essere tra un anno, e cosa posso fare oggi per lei?', 'Cosa conta davvero per me, e cosa rincorro solo per abitudine?', 'Cosa farei se fossi sicuro di non sbagliare?', 'Cosa vorrei che fosse vero di me, tra molti anni?'] },
+  { tema: 'Presenza e gratitudine', q: ['Quale momento di oggi vorrei ricordare tra un anno?', 'Cosa ho dato per scontato oggi che invece è prezioso?', 'Dove ho davvero ascoltato qualcuno, o me stesso?', 'Quale cosa ordinaria è stata speciale, oggi?', 'Per cosa sono grato a me stesso?'] },
 ];
+const DOMANDE = DOMANDE_TEMI.flatMap(t => t.q.map(q => ({ tema: t.tema, q })));
+/** La domanda del giorno: il tema cambia ogni giorno, la domanda ruota dentro il tema */
+const domandaDelGiorno = doy => { const n = DOMANDE_TEMI.length, t = DOMANDE_TEMI[doy % n]; return { tema: t.tema, q: t.q[Math.floor(doy / n) % t.q.length] }; };
 const PH_GRAZIE = ['Una persona che mi vuole bene', 'Qualcosa di piccolo che di solito non noto', 'Un luogo in cui sto bene',
   'Qualcosa che il mio corpo mi permette di fare', 'Un’opportunità che ho adesso', 'Un ricordo che mi fa sorridere',
   'Una cosa che oggi funziona', 'Qualcuno che mi ha aiutato di recente', 'Un cibo che adoro', 'Una qualità che apprezzo in me',
@@ -1362,9 +1331,9 @@ const tre = a => { const x = Array.isArray(a) ? a.slice(0, 3) : []; while (x.len
 function giornoVuoto(data) {
   return {
     date: data,
-    mattina: { grazie: ['', '', ''], fantastico: ['', '', ''], affermazione: '', priorita: '', ostacolo: '', energia: 0, sonno: 0 },
-    sera: { belle: ['', '', ''], meglio: '', imparato: '', gentilezza: '', domani: '', umore: 0, fatti: [false, false, false], prioritaFatta: false, foto: null },
-    abitudini: {}, sfida: false, domanda: '',
+    mattina: { grazie: ['', '', ''], fantastico: ['', '', ''], affermazione: '', priorita: '', ostacolo: '', essere: '', energia: 0, sonno: 0 },
+    sera: { belle: ['', '', ''], meglio: '', imparato: '', affrontato: '', migliorato: '', gentilezza: '', domani: '', umore: 0, fatti: [false, false, false], prioritaFatta: false, foto: null },
+    abitudini: {}, sfida: false, domanda: '', domanda2: '',
   };
 }
 function normalizzaGiorno(x, data) {
@@ -1376,20 +1345,20 @@ function normalizzaGiorno(x, data) {
   v.sera.belle = tre(v.sera.belle);
   v.sera.fatti = [0, 1, 2].map(i => !!(v.sera.fatti || [])[i]);
   v.abitudini = Object.assign({}, x.abitudini || {});
-  v.sfida = !!x.sfida; v.domanda = x.domanda || ''; v.updated = x.updated;
+  v.sfida = !!x.sfida; v.domanda = x.domanda || ''; v.domanda2 = x.domanda2 || ''; v.updated = x.updated;
   return v;
 }
 const pieno = s => !!(s && String(s).trim());
 function progressoCinque(j) {
   const m = j.mattina, s = j.sera;
-  const pm = [m.energia > 0, m.sonno > 0, ...m.grazie.map(pieno), ...m.fantastico.map(pieno), pieno(m.priorita), pieno(m.affermazione)];
-  const ps = [s.umore > 0, ...s.belle.map(pieno), !!s.foto, pieno(s.imparato), pieno(s.meglio)];
+  const pm = [m.energia > 0, m.sonno > 0, ...m.grazie.map(pieno), pieno(m.essere), pieno(m.ostacolo), pieno(m.priorita)];
+  const ps = [s.umore > 0, ...s.belle.map(pieno), pieno(s.affrontato), pieno(s.migliorato), pieno(s.meglio), pieno(s.imparato)];
   const conta = a => a.filter(Boolean).length;
   return { m: [conta(pm), pm.length], s: [conta(ps), ps.length] };
 }
 function giornoSenzaNiente(j) {
   const st = statoCinque(j);
-  return !st.mattina && !st.sera && !Object.values(j.abitudini).some(Boolean) && !j.sfida && !pieno(j.domanda);
+  return !st.mattina && !st.sera && !Object.values(j.abitudini).some(Boolean) && !j.sfida && !pieno(j.domanda) && !pieno(j.domanda2);
 }
 const leggiPath = (o, k) => k.split('.').reduce((a, p) => (a == null ? a : a[/^\d+$/.test(p) ? +p : p]), o);
 function scriviPath(o, k, v) {
@@ -1400,7 +1369,7 @@ function scriviPath(o, k, v) {
 function testaCinque(attiva) {
   const serie = serieCinque();
   return `<header class="top"><div><p class="eyebrow">Ogni giorno, o quando riesci</p><h1 class="display">5 minuti</h1></div>
-    <div class="top-actions">${btnTema()}<span class="serie" id="serie" title="${serie} ${serie === 1 ? 'giorno' : 'giorni'} di fila">🔥 ${serie}</span></div></header>
+    <div class="top-actions">${btnTema()}<span class="serie" id="serie" title="${serie} ${serie === 1 ? 'giorno' : 'giorni'} di fila">${pallino('#FF8A3D')} ${serie}</span></div></header>
   <nav class="seg-cinque">${[['giorno', '', 'Giorno'], ['settimana', '/settimana', 'Settimana'], ['archivio', '/archivio', 'Archivio']]
     .map(([k, h, l]) => `<a href="#cinque${h}" class="${attiva === k ? 'on' : ''}">${l}</a>`).join('')}</nav>`;
 }
@@ -1452,14 +1421,14 @@ function cinqueGiorno(el, arg) {
   const lun = lunediDi(data);
   const settimana = Array.from({ length: 7 }, (_, i) => spostaGiorni(lun, i));
   const doy = giornoAnno(data);
-  const sfida = sfidaDi(lun);
-  let abit = abitudini();
   const rel = data === oggi ? 'Oggi' : data === spostaGiorni(oggi, -1) ? 'Ieri' : cap(GIORNI[dt.getDay()]);
   const phG = [0, 1, 2].map(i => PH_GRAZIE[(doy * 3 + i) % PH_GRAZIE.length]);
-  const affSugg = [0, 1, 2].map(i => AFFERMAZIONI[(doy + i * 4) % AFFERMAZIONI.length]);
-  const domanda = DOMANDE[doy % DOMANDE.length];
+  const dom = domandaDelGiorno(doy);
+  /** un passo del percorso: numero, titolo e una riga che spiega cosa si sta facendo */
+  const passo = (n, titolo, aiuto) => `<div class="passo"><b>${n}</b><span><strong>${titolo}</strong>${aiuto ? `<small>${aiuto}</small>` : ''}</span></div>`;
   const righe = (path, ph) => [0, 1, 2].map(i => `<div class="riga-num"><i>${i + 1}</i><input data-k="${path}.${i}" placeholder="${esc(ph[i])}" maxlength="200"></div>`).join('');
-  const scala = (path, voci, conColore) => `<div class="scala" data-scala="${path}">${voci.map(x => `<button data-v="${x.v}" ${conColore ? `style="--mc:${x.c}"` : ''}><span>${voci === UMORI ? iconaUmore(x) : x.e}</span><small>${x.l}</small></button>`).join('')}</div>`;
+  const scala = (path, voci, conColore) => `<div class="scala" data-scala="${path}">${voci.map(x => `<button data-v="${x.v}" ${conColore ? `style="--mc:${x.c}"` : ''}>${voci === UMORI ? `<span>${iconaUmore(x)}</span>` : `<span class="num">${x.v}</span>`}<small>${x.l}</small></button>`).join('')}</div>`;
+  const area = (path, ph) => `<textarea rows="1" data-k="${path}" placeholder="${esc(ph)}"></textarea>`;
 
   // ricordo: un anno / un mese / una settimana fa
   let ricordo = '';
@@ -1469,49 +1438,41 @@ function cinqueGiorno(el, arg) {
     const g = normalizzaGiorno(x, d);
     const cose = [...new Set([...g.mattina.grazie, ...g.sera.belle].filter(pieno).map(c => c.trim()))];
     if (!cose.length) continue;
-    ricordo = `<a class="card ricordo5" href="#cinque/${d}"><small class="eyebrow">🕰️ ${etichetta}, ${fmtData(d, { giorno: false, anno: 'auto' })}</small>
+    ricordo = `<a class="card ricordo5" href="#cinque/${d}"><small class="eyebrow">${etichetta}, ${fmtData(d, { giorno: false, anno: 'auto' })}</small>
       <p>Provavi gratitudine per:</p><ul>${cose.slice(0, 4).map(c => `<li>${esc(c)}</li>`).join('')}</ul></a>`;
     break;
   }
 
   const cardM = `<section class="cinque-card mattina">
-    <div class="cc-testa"><span class="cc-ico">☀️</span><div><h2>Mattina</h2><small>Per partire con il piede giusto</small></div><span class="cc-prog" id="prog-m"></span></div>
+    <div class="cc-testa">${pallino('#F2B544')}<div><h2>Mattina</h2><small>Prepararsi alla giornata</small></div><span class="cc-prog" id="prog-m"></span></div>
     <div class="cc-barra"><i id="barra-m"></i></div>
     <div class="cc-corpo">
-      ${daIeri ? `<div class="da-ieri"><span>🌙</span><div><small>Ieri sera hai scritto: domani voglio…</small><b>${esc(daIeri)}</b></div></div>` : ''}
-      <div class="domanda"><label>Come ti svegli? <em>energia</em></label>${scala('mattina.energia', ENERGIA)}
-        <label class="sotto">Come hai dormito?</label>${scala('mattina.sonno', SONNO)}</div>
-      <div class="domanda"><label>Tre cose per cui provo gratitudine</label>${righe('mattina.grazie', phG)}</div>
-      <div class="domanda"><label>Cosa renderebbe fantastica la giornata?</label>${righe('mattina.fantastico', PH.fantastico)}</div>
-      <div class="domanda"><label>La cosa più importante di oggi</label><div class="riga-num"><i>★</i><input data-k="mattina.priorita" placeholder="Se faccio solo questo, la giornata è riuscita" maxlength="200"></div></div>
-      <div class="domanda"><label>Affermazione del giorno</label><textarea rows="1" data-k="mattina.affermazione" placeholder="Io sono… / Oggi scelgo di…"></textarea>
-        <div class="chips small sugg-aff">${affSugg.map(a => `<button class="chip" data-aff="${esc(a)}">${esc(a)}</button>`).join('')}</div></div>
-      <details class="approfondisci" ${pieno(j.mattina.ostacolo) ? 'open' : ''}><summary>Approfondisci</summary>
-        <div class="domanda"><label>Cosa potrebbe mettersi di traverso, e come reagirò?</label><textarea rows="1" data-k="mattina.ostacolo" placeholder="Se succede…, allora io…"></textarea></div>
-      </details>
+      ${daIeri ? `<div class="da-ieri">${pallino('#8B7CF0')}<div><small>Ieri sera hai scritto: domani voglio…</small><b>${esc(daIeri)}</b></div></div>` : ''}
+      <div class="domanda">${passo(1, 'Come arrivo oggi', 'Energia e sonno, da 1 a 5')}${scala('mattina.energia', ENERGIA)}
+        <label class="sotto">Come ho dormito</label>${scala('mattina.sonno', SONNO)}</div>
+      <div class="domanda">${passo(2, 'Gratitudine', 'Tre cose per cui sono grato, anche piccole')}${righe('mattina.grazie', phG)}</div>
+      <div class="domanda">${passo(3, 'Chi voglio essere oggi', 'Una qualità da portare nella giornata')}<div class="riga-num"><i>→</i><input data-k="mattina.essere" placeholder="Più presente, più gentile con me stesso…" maxlength="200"></div></div>
+      <div class="domanda">${passo(4, 'L’ostacolo', 'Cosa potrebbe mettersi di traverso oggi, e come reagirò?')}${area('mattina.ostacolo', 'Se succede…, allora io…')}</div>
+      <div class="domanda">${passo(5, 'La priorità', 'La cosa più importante di oggi')}<div class="riga-num"><i>★</i><input data-k="mattina.priorita" placeholder="Se faccio solo questo, la giornata è riuscita" maxlength="200"></div></div>
     </div></section>`;
   const cardS = `<section class="cinque-card sera">
-    <div class="cc-testa"><span class="cc-ico">🌙</span><div><h2>Sera</h2><small>Per chiudere la giornata con calma</small></div><span class="cc-prog" id="prog-s"></span></div>
+    <div class="cc-testa">${pallino('#8B7CF0')}<div><h2>Sera</h2><small>Un bilancio onesto, ma gentile</small></div><span class="cc-prog" id="prog-s"></span></div>
     <div class="cc-barra"><i id="barra-s"></i></div>
     <div class="cc-corpo">
-      <div class="domanda"><label>Com’è andata la giornata?</label>${scala('sera.umore', UMORI, true)}</div>
-      <div class="domanda hidden" id="intenzioni"></div>
-      <div class="domanda"><label>Tre cose belle successe oggi</label>${righe('sera.belle', PH.belle)}</div>
-      <div class="domanda"><label>La foto del giorno</label><div id="foto-giorno"></div></div>
-      <div class="domanda"><label>Cosa ho imparato oggi?</label><textarea rows="1" data-k="sera.imparato" placeholder="Una cosa nuova, su qualcosa o su di me"></textarea></div>
-      <div class="domanda"><label>Come avrei potuto rendere la giornata ancora migliore?</label><textarea rows="1" data-k="sera.meglio" placeholder="Senza giudicarti: la prossima volta posso…"></textarea></div>
-      <details class="approfondisci" ${pieno(j.sera.gentilezza) || pieno(j.sera.domani) ? 'open' : ''}><summary>Approfondisci</summary>
-        <div class="domanda"><label>Un gesto gentile, fatto o ricevuto</label><textarea rows="1" data-k="sera.gentilezza" placeholder="Anche piccolo"></textarea></div>
-        <div class="domanda"><label>Domani voglio…</label><textarea rows="1" data-k="sera.domani" placeholder="Lo ritroverai domattina"></textarea></div>
+      <div class="domanda">${passo(1, 'Com’è andata la giornata', 'Come ti senti, adesso')}${scala('sera.umore', UMORI, true)}</div>
+      <div class="domanda">${passo(2, 'Tre cose belle', 'Cose successe oggi, anche piccole')}${righe('sera.belle', PH.belle)}</div>
+      <div class="domanda">${passo(3, 'Cosa ho affrontato', 'Qualcosa di difficile o scomodo, anche piccolo')}${area('sera.affrontato', 'Oggi ho affrontato…')}</div>
+      <div class="domanda">${passo(4, 'Dove sono migliorato', 'Cosa ho fatto meglio di prima, o a cosa ho resistito')}${area('sera.migliorato', 'Rispetto a prima, oggi…')}</div>
+      <div class="domanda">${passo(5, 'Cosa rifarei diversamente', 'Senza giudicarti: la prossima volta posso…')}${area('sera.meglio', 'La prossima volta posso…')}</div>
+      <div class="domanda">${passo(6, 'Cosa ho imparato di me', 'Una cosa nuova, su qualcosa o su di me')}${area('sera.imparato', 'Ho capito che…')}</div>
+      <details class="approfondisci" ${pieno(j.domanda) || pieno(j.domanda2) || pieno(j.sera.domani) || pieno(j.sera.gentilezza) || j.sera.foto ? 'open' : ''}><summary>Se hai ancora un minuto</summary>
+        <div class="domanda">${passo('?', 'Domanda del giorno', esc(dom.tema))}<p class="dom-testo">${esc(dom.q)}</p>${area('domanda', 'Rispondi con calma, anche solo una riga…')}
+          <label class="sotto">E sotto sotto, cosa c’è?</label>${area('domanda2', 'Se scavi un po’ più a fondo…')}</div>
+        <div class="domanda">${passo('+', 'Domani voglio…', 'Lo ritroverai domattina')}${area('sera.domani', 'Domani voglio…')}</div>
+        <div class="domanda">${passo('+', 'Un gesto gentile', 'Fatto o ricevuto, anche piccolo')}${area('sera.gentilezza', 'Anche piccolo')}</div>
+        <div class="domanda">${passo('+', 'La foto del giorno', '')}<div id="foto-giorno"></div></div>
       </details>
     </div></section>`;
-  const cardAbit = `<section class="card mini-card hidden">
-    <div class="mc-testa"><h3>✅ Abitudini</h3><span class="muted" id="ab-conta"></span><button class="text-btn" data-az="gestisci-ab">Modifica</button></div>
-    <div class="abitudini" id="abitudini"></div></section>`;
-  const cardSfida = `<section class="sfida"><small>Sfida della settimana</small><h3>${esc(sfida.t)}</h3><p>${esc(sfida.d)}</p>
-    <div class="sfida-piede"><div class="sfida-giorni" id="sfida-giorni"></div><button class="btn sm" id="btn-sfida" data-az="sfida"></button></div></section>`;
-  const cardDomanda = `<section class="card domanda-giorno"><small class="eyebrow">Domanda del giorno</small><h3>${esc(domanda)}</h3>
-    <textarea rows="2" data-k="domanda" placeholder="Rispondi con calma, anche solo una riga…"></textarea></section>`;
 
   el.innerHTML = `${testaCinque('giorno')}
   <div class="data-nav">
@@ -1522,9 +1483,6 @@ function cinqueGiorno(el, arg) {
   <div class="sett5" id="sett5"></div>
   <div class="spunto"><small>Pensiero del giorno</small><p>${SPUNTI[doy % SPUNTI.length]}</p></div>
   ${seraPrima ? cardS : cardM}
-  ${cardSfida}
-  ${cardAbit}
-  ${cardDomanda}
   ${seraPrima ? cardM : cardS}
   ${ricordo}
   <div class="salvato" id="salvato"></div>`;
@@ -1538,7 +1496,7 @@ function cinqueGiorno(el, arg) {
     $('#barra-s', el).style.width = (p.s[0] / p.s[1] * 100) + '%';
     const s = statoCinque(j);
     const serie = serieCinque();
-    $('#serie', el).textContent = `🔥 ${serie}`;
+    $('#serie', el).innerHTML = `${pallino('#FF8A3D')} ${serie}`;
     $('#sett5', el).innerHTML = settimana.map(d => {
       const x = d === data ? s : statoCinque(S.journal.get(d));
       const stile = `${x.mattina ? '--m:#FFB547;' : ''}${x.sera ? '--s:#6B5BE0;' : ''}`;
@@ -1548,24 +1506,6 @@ function cinqueGiorno(el, arg) {
       const v = leggiPath(j, sc.dataset.scala);
       $$('button', sc).forEach(b => b.classList.toggle('on', +b.dataset.v === v));
     });
-    const fatte = abit.filter(a => j.abitudini[a.id]).length;
-    $('#ab-conta', el).textContent = `${fatte}/${abit.length}`;
-    $('#abitudini', el).innerHTML = abit.map(a => `<button class="abit ${j.abitudini[a.id] ? 'on' : ''}" data-ab="${a.id}"><span>${esc(a.e)}</span><small>${esc(a.l)}</small></button>`).join('');
-    $('#sfida-giorni', el).innerHTML = settimana.map(d => {
-      const ok = d === data ? j.sfida : !!(S.journal.get(d) && S.journal.get(d).sfida);
-      return `<i class="${ok ? 'on' : ''} ${d === data ? 'oggi' : ''}" title="${fmtData(d, { anno: 'auto' })}">${GIORNI[parseDate(d).getDay()][0].toUpperCase()}</i>`;
-    }).join('');
-    const bs = $('#btn-sfida', el);
-    bs.textContent = j.sfida ? 'Fatta ✓' : 'Fatta oggi?';
-    bs.className = 'btn sm ' + (j.sfida ? 'white' : 'glass');
-  }
-  function disegnaIntenzioni() {
-    const box = $('#intenzioni', el);
-    const voci = j.mattina.fantastico.map((t, i) => ({ t, i })).filter(x => pieno(x.t));
-    const pr = j.mattina.priorita.trim();
-    if (!voci.length && !pr) { box.innerHTML = ''; box.classList.add('hidden'); return; }
-    box.classList.remove('hidden');
-    box.innerHTML = `<label>Le intenzioni di stamattina</label><div class="check-lista">${pr ? `<button class="check ${j.sera.prioritaFatta ? 'on' : ''}" data-check="p"><i>✓</i><span><b>★</b> ${esc(pr)}</span></button>` : ''}${voci.map(x => `<button class="check ${j.sera.fatti[x.i] ? 'on' : ''}" data-check="${x.i}"><i>✓</i><span>${esc(x.t)}</span></button>`).join('')}</div>`;
   }
   function disegnaFotoGiorno() {
     const box = $('#foto-giorno', el);
@@ -1587,7 +1527,7 @@ function cinqueGiorno(el, arg) {
     inp.value = leggiPath(j, inp.dataset.k) || '';
     if (inp.tagName === 'TEXTAREA') setTimeout(() => autosize(inp), 0);
   });
-  disegnaStato(); disegnaIntenzioni(); disegnaFotoGiorno();
+  disegnaStato(); disegnaFotoGiorno();
   if (typeof decoraCinque === 'function') decoraCinque(el, data, seraPrima);
 
   const salvato = $('#salvato', el);
@@ -1597,19 +1537,17 @@ function cinqueGiorno(el, arg) {
     else { await DB.put('journal', clona(j)); S.journal.set(data, clona(j)); }
     disegnaStato();
     const s = statoCinque(j), completa = s.mattina && s.sera;
-    if (completa && !eraCompleta) toast(`Giornata completa ✨ 🔥 ${serieCinque()}`);
+    if (completa && !eraCompleta) toast(`Giornata completa · serie ${serieCinque()}`);
     else { salvato.textContent = 'Salvato ✓'; salvato.style.opacity = 1; setTimeout(() => { salvato.style.opacity = 0; }, 1500); }
     eraCompleta = completa;
   }, 500);
   alUscita(() => salva.flush());
-  const ridisegnaInt = debounce(disegnaIntenzioni, 400);
 
   el.addEventListener('input', ev => {
     const k = ev.target.dataset.k;
     if (!k) return;
     scriviPath(j, k, ev.target.value);
     if (ev.target.tagName === 'TEXTAREA') autosize(ev.target);
-    if (k.startsWith('mattina.fantastico') || k === 'mattina.priorita') ridisegnaInt();
     salva();
   });
   el.addEventListener('keydown', ev => {
@@ -1620,31 +1558,14 @@ function cinqueGiorno(el, arg) {
     }
   });
   el.addEventListener('click', async ev => {
-    const t = ev.target.closest('[data-scala] button,[data-aff],[data-ab],[data-check],[data-az]');
+    const t = ev.target.closest('[data-scala] button,[data-az]');
     if (!t) return;
     if (t.dataset.v) {
       const path = t.parentElement.dataset.scala, v = +t.dataset.v;
       scriviPath(j, path, leggiPath(j, path) === v ? 0 : v);
       disegnaStato(); salva(); return;
     }
-    if (t.dataset.aff) {
-      j.mattina.affermazione = t.dataset.aff;
-      const ta = $('[data-k="mattina.affermazione"]', el); ta.value = t.dataset.aff; autosize(ta);
-      salva(); return;
-    }
-    if (t.dataset.ab) { j.abitudini[t.dataset.ab] = !j.abitudini[t.dataset.ab]; disegnaStato(); salva(); return; }
-    if (t.dataset.check) {
-      if (t.dataset.check === 'p') j.sera.prioritaFatta = !j.sera.prioritaFatta;
-      else j.sera.fatti[+t.dataset.check] = !j.sera.fatti[+t.dataset.check];
-      t.classList.toggle('on'); salva(); return;
-    }
-    const az = t.dataset.az;
-    if (az === 'sfida') { j.sfida = !j.sfida; disegnaStato(); salva(); if (j.sfida) toast('Sfida di oggi fatta 💪'); return; }
-    if (az === 'togli-foto') { const f = j.sera.foto; j.sera.foto = null; disegnaFotoGiorno(); salva(); if (f) eliminaFoto(f); return; }
-    if (az === 'gestisci-ab') {
-      const lista = await gestisciAbitudini();
-      if (lista) { imp.abitudini = lista; syncSegnaImpostazioni(); abit = abitudini(); disegnaStato(); }
-    }
+    if (t.dataset.az === 'togli-foto') { const f = j.sera.foto; j.sera.foto = null; disegnaFotoGiorno(); salva(); if (f) eliminaFoto(f); return; }
   });
 }
 
@@ -1669,6 +1590,8 @@ function cinqueSettimana(el, arg) {
   const belle = [];
   js.forEach((x, i) => { if (x) x.sera.belle.filter(pieno).forEach(t => belle.push({ t, d: giorni[i] })); });
   const imparato = js.map((x, i) => x && pieno(x.sera.imparato) ? { t: x.sera.imparato, d: giorni[i] } : null).filter(Boolean);
+  const raccogli = campo => js.map((x, i) => x && pieno(x.sera[campo]) ? { t: x.sera[campo], d: giorni[i] } : null).filter(Boolean);
+  const affrontato = raccogli('affrontato'), migliorato = raccogli('migliorato');
   const foto = js.map(x => x && x.sera.foto).filter(Boolean);
   const rev = Object.assign({ id: lun, migliore: '', imparato: '', lascio: '', prossima: '' }, S.settimane.get(lun) || {});
   const fineSett = parseDate(giorni[6]);
@@ -1683,7 +1606,6 @@ function cinqueSettimana(el, arg) {
   </div>
   <div class="tiles">
     <div class="tile-stat"><small>Giorni compilati</small><b>${fatti}<span style="font-size:18px">/7</span></b></div>
-    <div class="tile-stat"><small>Intenzioni realizzate</small><b>${intTot ? Math.round(intOk / intTot * 100) + '%' : '–'}</b><span>${intOk} su ${intTot}</span></div>
     <div class="tile-stat"><small>Energia al mattino</small><b>${energia ? ENERGIA[Math.round(energia) - 1].e + ' ' + num(energia) : '–'}</b></div>
     <div class="tile-stat"><small>Umore la sera</small><b>${umore ? iconaUmore(umoreDi(umore)) + ' ' + num(umore) : '–'}</b></div>
   </div>
@@ -1700,11 +1622,12 @@ function cinqueSettimana(el, arg) {
     <div class="abg-riga abg-testa"><span></span>${giorni.map(d => `<small>${etichettaG(d)[0].toUpperCase()}</small>`).join('')}<small></small></div>
     ${abit.map(a => { const n = js.filter(x => x && x.abitudini[a.id]).length; return `<div class="abg-riga"><span>${esc(a.e)} ${esc(a.l)}</span>${js.map(x => `<i class="${x && x.abitudini[a.id] ? 'on' : ''}"></i>`).join('')}<b>${n}</b></div>`; }).join('')}
   </div>` : ''}
-  <section class="sfida" style="margin-top:14px"><small>Sfida della settimana</small><h3>${esc(sfida.t)}</h3><p>${esc(sfida.d)}</p><p style="margin-top:8px"><b>${sfidaN === 0 ? 'Non ancora iniziata' : `Fatta ${sfidaN} ${sfidaN === 1 ? 'giorno' : 'giorni'} su 7`}</b></p></section>
   ${foto.length ? `<h2 class="sec-title">📸 Le foto della settimana</h2><div class="foto-sett">${foto.map(f => `<img data-foto="${f}" alt="">`).join('')}</div>` : ''}
   <h2 class="sec-title">✨ Le cose belle</h2>
   <div class="card pad">${belle.length ? `<ul class="lista-belle">${belle.map(b => `<li><small>${etichettaG(b.d)}</small>${esc(b.t)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:0">Questa settimana non hai ancora segnato cose belle.</p>'}</div>
   ${imparato.length ? `<h2 class="sec-title">💡 Cosa hai imparato</h2><div class="card pad"><ul class="lista-belle">${imparato.map(b => `<li><small>${etichettaG(b.d)}</small>${esc(b.t)}</li>`).join('')}</ul></div>` : ''}
+  ${affrontato.length ? `<h2 class="sec-title">Cosa hai affrontato</h2><div class="card pad"><ul class="lista-belle">${affrontato.map(b => `<li><small>${etichettaG(b.d)}</small>${esc(b.t)}</li>`).join('')}</ul></div>` : ''}
+  ${migliorato.length ? `<h2 class="sec-title">Dove sei migliorato</h2><div class="card pad"><ul class="lista-belle">${migliorato.map(b => `<li><small>${etichettaG(b.d)}</small>${esc(b.t)}</li>`).join('')}</ul></div>` : ''}
   <h2 class="sec-title">📝 Revisione della settimana</h2>
   <section class="card pad revisione">
     <div class="domanda"><label>Il momento migliore della settimana</label><textarea rows="1" data-rk="migliore" placeholder="Quello che vorrei ricordare"></textarea></div>
@@ -1738,7 +1661,7 @@ function cinqueArchivio(el) {
   el.innerHTML = `${testaCinque('archivio')}
   <div class="cerca"><input type="search" id="q5" placeholder="Cerca tra gratitudini, cose belle, lezioni…"></div>
   <div id="arch5"></div>`;
-  const testo = x => [...x.mattina.grazie, ...x.mattina.fantastico, x.mattina.affermazione, x.mattina.priorita, ...x.sera.belle, x.sera.imparato, x.sera.meglio, x.sera.gentilezza, x.domanda].join(' ');
+  const testo = x => [...x.mattina.grazie, ...x.mattina.fantastico, x.mattina.affermazione, x.mattina.priorita, x.mattina.essere, x.mattina.ostacolo, ...x.sera.belle, x.sera.affrontato, x.sera.migliorato, x.sera.imparato, x.sera.meglio, x.sera.gentilezza, x.domanda, x.domanda2].join(' ');
   function disegna() {
     const box = $('#arch5', el);
     const lista = q ? tutti.filter(x => normalizza(testo(x)).includes(normalizza(q))) : tutti;
@@ -1750,9 +1673,12 @@ function cinqueArchivio(el) {
       return `<a class="card arch5" href="#cinque/${x.date}">
         <div class="a5-testa"><b>${esc(cap(fmtData(x.date)))}</b><span>${en ? `<small>energia</small> ${en.e}` : ''}${u ? ` <small>umore</small> ${iconaUmore(u)}` : ''}</span></div>
         <div class="a5-corpo"><div>
-          ${grazie.length ? `<p class="a5-tit">🙏 Gratitudine</p><ul>${grazie.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-          ${belle.length ? `<p class="a5-tit">✨ Cose belle</p><ul>${belle.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-          ${pieno(x.sera.imparato) ? `<p class="a5-tit">💡 Ho imparato</p><p>${esc(x.sera.imparato)}</p>` : ''}
+          ${grazie.length ? `<p class="a5-tit">Gratitudine</p><ul>${grazie.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          ${belle.length ? `<p class="a5-tit">Cose belle</p><ul>${belle.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          ${pieno(x.mattina.essere) ? `<p class="a5-tit">Chi volevo essere</p><p>${esc(x.mattina.essere)}</p>` : ''}
+          ${pieno(x.sera.affrontato) ? `<p class="a5-tit">Ho affrontato</p><p>${esc(x.sera.affrontato)}</p>` : ''}
+          ${pieno(x.sera.migliorato) ? `<p class="a5-tit">Sono migliorato</p><p>${esc(x.sera.migliorato)}</p>` : ''}
+          ${pieno(x.sera.imparato) ? `<p class="a5-tit">Ho imparato</p><p>${esc(x.sera.imparato)}</p>` : ''}
           ${pieno(x.mattina.affermazione) ? `<p class="a5-aff">“${esc(x.mattina.affermazione)}”</p>` : ''}
         </div>${x.sera.foto ? `<img data-foto="${x.sera.foto}" alt="">` : ''}</div></a>`;
     }).join('') + (lista.length > quanti ? `<div class="altre"><button class="btn ghost sm" data-az="altre">Mostra altri (${lista.length - quanti})</button></div>` : '');
@@ -1965,7 +1891,7 @@ function disegnaStats() {
       <div class="tile-stat"><small>Nel periodo</small><b>${giorni5}</b><span>giorni</span></div>
       <div class="tile-stat"><small>Energia al mattino</small><b>${energia ? ENERGIA[Math.round(energia) - 1].e + ' ' + num(energia) : '–'}</b><span>su 5</span></div>
       <div class="tile-stat"><small>Sonno</small><b>${sonno ? SONNO[Math.round(sonno) - 1].e : '–'}</b><span>${sonno ? SONNO[Math.round(sonno) - 1].l.toLowerCase() + ' in media' : 'non segnato'}</span></div>
-      <div class="tile-stat"><small>Intenzioni realizzate</small><b>${intTot ? Math.round(intOk / intTot * 100) + '%' : '–'}</b><span>${intOk} su ${intTot}</span></div></div>
+      <div class="tile-stat"><small>Domande profonde</small><b>${gj.filter(x => pieno(x.domanda)).length}</b><span>risposte</span></div></div>
     ${scoperte.length ? `<div class="notato" style="margin-top:12px">${scoperte.map(n => `<div class="nota" style="--nc:#3FC59B"><span class="n-ico">${n.ico}</span><p>${n.t}</p></div>`).join('')}</div>` : ''}
     ${htmlAbit}
     ${topGrazie.length ? `<div class="card pad" style="margin-top:12px"><h4 style="margin:0 0 10px;font-size:14px">🙏 Ciò che torna nella tua gratitudine</h4>${topGrazie.map(([w]) => `<span class="parola" style="background:color-mix(in srgb,#FFB547 22%,var(--surface))">${esc(w)}</span>`).join('')}</div>` : ''}` : '';
