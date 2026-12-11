@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 29;
+const VERSIONE_APP = 30;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -94,6 +94,18 @@ function stileAttivo() { return 'luce'; }
 /** Fase del cielo di Luce: quella fissata in Impostazioni, oppure dall'ora */
 /** Due temi: "classico" (come prima: alba, giorno, tramonto, notte, simbolo al centro) e "menta" (nuovo: giorno e notte, sfondo menta e acqua, icone colorate). Default: menta. */
 const variante = () => { try { return imp.variante === 'classico' ? 'classico' : 'menta'; } catch { return 'menta'; } };
+/** Sfondi del giorno del tema Menta (scelta in Impostazioni → Colore del giorno). g = gradiente, b = colore della barra di stato del telefono */
+const SFONDI = [
+  { k: 'menta', l: 'Menta e acqua', b: '#C4EEE8', g: 'radial-gradient(circle at 8% 4%, #62D2C0 0, transparent 54%), radial-gradient(circle at 100% 32%, #8FD6F2 0, transparent 52%), radial-gradient(circle at 18% 100%, #BDEFD8 0, transparent 56%), #DDF5F0' },
+  { k: 'azzurro', l: 'Azzurro e pesca', b: '#A9D0FF', g: 'radial-gradient(circle at 8% 4%, #7DBBFF 0, transparent 54%), radial-gradient(circle at 100% 32%, #BFE3FF 0, transparent 52%), radial-gradient(circle at 18% 100%, #FFD9B3 0, transparent 56%), #E4EFFF' },
+  { k: 'crema', l: 'Crema calda', b: '#FBEBD6', g: 'radial-gradient(circle at 85% 0%, #FFD9A8 0, transparent 54%), radial-gradient(circle at 5% 100%, #F9C9B6 0, transparent 56%), radial-gradient(circle at 100% 80%, #FFF0CF 0, transparent 50%), #FBF1E4' },
+  { k: 'salvia', l: 'Verde salvia', b: '#D3E8D3', g: 'radial-gradient(circle at 8% 4%, #9FD3A7 0, transparent 54%), radial-gradient(circle at 100% 85%, #EADFA2 0, transparent 54%), radial-gradient(circle at 20% 100%, #CBE7D2 0, transparent 52%), #E8F2E4' },
+  { k: 'lavanda', l: 'Lavanda e rosa', b: '#DDD3FA', g: 'radial-gradient(circle at 8% 4%, #B7A8F5 0, transparent 54%), radial-gradient(circle at 100% 90%, #F6B0CF 0, transparent 54%), radial-gradient(circle at 80% 30%, #D9CEFA 0, transparent 50%), #EEE9FC' },
+  { k: 'perla', l: 'Bianco perla', b: '#EEF0F8', g: 'radial-gradient(circle at 50% -10%, #FFFFFF 0, transparent 62%), radial-gradient(circle at 100% 100%, #D8DEF0 0, transparent 55%), #F2F4FA' },
+  { k: 'corallo', l: 'Pesca e corallo', b: '#FFD8C6', g: 'radial-gradient(circle at 90% 2%, #FFAE8A 0, transparent 54%), radial-gradient(circle at 5% 98%, #FFD58F 0, transparent 54%), radial-gradient(circle at 0% 40%, #FFC4B4 0, transparent 46%), #FFEADB' },
+  { k: 'velato', l: 'Cielo velato', b: '#D6DCF3', g: 'linear-gradient(180deg, #B8D3F4 0%, #E0DAF3 55%, #FAD8CE 100%)' }
+];
+const sfondoAttivo = () => SFONDI.find(s => s.k === (imp.sfondo || 'menta')) || SFONDI[0];
 function faseFissa() { try { const f = imp.luceFase; return f === 'giorno' || f === 'notte' || (variante() === 'classico' && (f === 'alba' || f === 'tramonto')) ? f : null; } catch { return null; } }
 const faseOra = (h) => h == null && faseFissa() ? faseFissa() : faseDaOra(h == null ? new Date().getHours() : h);
 const faseDaOra = h => variante() === 'classico' ? (h < 6 ? 'notte' : h < 9 ? 'alba' : h < 17 ? 'giorno' : h < 20 ? 'tramonto' : 'notte') : (h >= 7 && h < 19 ? 'giorno' : 'notte');
@@ -197,12 +209,13 @@ function applicaTema() {
   const st = stileAttivo();
   r.setAttribute('data-stile', attrStile(st));
   r.setAttribute('data-variante', variante());
+  if (variante() === 'menta') { r.style.setProperty('--sfondo-giorno', sfondoAttivo().g); r.setAttribute('data-sfondo', sfondoAttivo().k); } else { r.style.removeProperty('--sfondo-giorno'); r.removeAttribute('data-sfondo'); }
   if (st === 'luce') r.setAttribute('data-luce', faseOra()); else r.removeAttribute('data-luce');
   if (st === 'aurora' || notteLuce()) r.setAttribute('data-theme', 'dark');
   else if (imp.tema === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', imp.tema);
   r.setAttribute('data-palette', imp.palette || 'tramonto');
   // colore della barra in alto (ora, Wi-Fi, batteria): quello del cielo di Luce o dello sfondo del tema
-  const CIELO_BARRA = { alba: '#FDC8B0', giorno: variante() === 'classico' ? '#A9D0FF' : '#C4EEE8', tramonto: '#FBA57F', notte: '#14205A' };
+  const CIELO_BARRA = { alba: '#FDC8B0', giorno: variante() === 'classico' ? '#A9D0FF' : sfondoAttivo().b, tramonto: '#FBA57F', notte: '#14205A' };
   const sfondo = (getComputedStyle(r).getPropertyValue('--bg') || '').trim();
   const col = st === 'luce' ? CIELO_BARRA[faseOra()] : sfondo || (temaEffettivo() === 'dark' ? '#0B0A12' : '#FBF7F3');
   $$('meta[name="theme-color"]').forEach(m => { m.setAttribute('content', col); m.removeAttribute('media'); });
@@ -2196,6 +2209,8 @@ function viewImpostazioni(el) {
   <div class="gruppo"><h3>Aspetto</h3><div class="card">
     <label class="voce-imp"><span class="vi-ico">🎨</span><span class="vi-txt"><b>Tema</b><small>Classico = come prima · Menta = nuovo</small></span>
       <select id="imp-variante">${[['menta', 'Menta'], ['classico', 'Classico']].map(([k, l]) => `<option value="${k}" ${variante() === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${variante() === 'classico' ? '' : `<div class="voce-imp voce-sfondi"><span class="vi-ico">🖌️</span><span class="vi-txt"><b>Colore del giorno</b><small id="sfondo-nome">${esc(sfondoAttivo().l)} · si vede di giorno</small></span></div>
+    <div class="sfondi">${SFONDI.map(s => `<button type="button" class="sfondo-c ${sfondoAttivo().k === s.k ? 'on' : ''}" data-sfondo-scelta="${s.k}" aria-label="${esc(s.l)}" title="${esc(s.l)}" style="background:${s.g}"></button>`).join('')}</div>`}
     <label class="voce-imp"><span class="vi-ico">🌅</span><span class="vi-txt"><b>Cielo</b><small>Automatico cambia con l’ora; puoi anche fissarlo (o tocca l’ora nella Home)</small></span>
       <select id="imp-luce-fase">${(variante() === 'classico' ? [['auto', 'Automatico'], ['alba', 'Alba'], ['giorno', 'Giorno'], ['tramonto', 'Tramonto'], ['notte', 'Notte']] : [['auto', 'Automatico'], ['giorno', 'Giorno'], ['notte', 'Notte']]).map(([k, l]) => `<option value="${k}" ${(imp.luceFase || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     ${variante() === 'classico' ? '' : `<label class="voce-imp"><span class="vi-ico">🏠</span><span class="vi-txt"><b>Home</b><small>Pulita = solo saluto e pulsanti · Con simbolo = al centro il simbolo grande del tuo umore, che si muove</small></span>
@@ -2238,9 +2253,14 @@ function viewImpostazioni(el) {
   $('#imp-file', el).addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importaBackup(f); ev.target.value = ''; });
   $('#imp-luce-fase', el).addEventListener('change', ev => { imp.luceFase = ev.target.value; salvaImp(); applicaTema(); });
   $('#imp-variante', el).addEventListener('change', ev => { imp.variante = ev.target.value; if (variante() === 'menta' && (imp.luceFase === 'alba' || imp.luceFase === 'tramonto')) imp.luceFase = 'auto'; salvaImp(); applicaTema(); toast(variante() === 'classico' ? 'Tema classico' : 'Tema menta'); route(); });
+  $$('[data-sfondo-scelta]', el).forEach(b => b.addEventListener('click', () => {
+    imp.sfondo = b.dataset.sfondoScelta; salvaImp(); applicaTema();
+    $$('[data-sfondo-scelta]', el).forEach(x => x.classList.toggle('on', x === b));
+    const n = $('#sfondo-nome', el); if (n) n.textContent = sfondoAttivo().l + ' · si vede di giorno';
+  }));
   const hm = $('#imp-home', el); if (hm) hm.addEventListener('change', ev => { imp.homeSimbolo = ev.target.value === '1'; salvaImp(); toast(imp.homeSimbolo ? 'Home con il simbolo al centro' : 'Home pulita'); });
   el.addEventListener('click', async ev => {
-    const t = ev.target.closest('[data-az],[data-tema],[data-palette],[data-stile]');
+    const t = ev.target.closest(':is([data-az],[data-tema],[data-palette],[data-stile]):not(html)');
     if (!t) return;
     if (t.dataset.stile) {
       const fai = () => { imp.stile = t.dataset.stile; salvaImp(); applicaTema(); };

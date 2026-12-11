@@ -643,7 +643,7 @@ html[data-luce="notte"] .lu-ic { color: #C9D6FF; background: rgba(255, 255, 255,
 .lu-icona svg.ic-u { width: 132px; height: 132px; filter: drop-shadow(0 0 16px var(--gl, rgba(40, 50, 120, .3))); }
 
 /* ===== Tema MENTA: sfondo del giorno piu' vivo (menta, acqua, cielo) ===== */
-html:root[data-variante="menta"][data-stile="vetro"][data-luce="giorno"] { --t-sfondo: radial-gradient(circle at 8% 4%, #62D2C0 0, transparent 54%), radial-gradient(circle at 100% 32%, #8FD6F2 0, transparent 52%), radial-gradient(circle at 18% 100%, #BDEFD8 0, transparent 56%), #DDF5F0; }
+html:root[data-variante="menta"][data-stile="vetro"][data-luce="giorno"] { --t-sfondo: var(--sfondo-giorno, radial-gradient(circle at 8% 4%, #62D2C0 0, transparent 54%), radial-gradient(circle at 100% 32%, #8FD6F2 0, transparent 52%), radial-gradient(circle at 18% 100%, #BDEFD8 0, transparent 56%), #DDF5F0); }
 /* icone colorate del tema Menta: ognuna ha il suo colore (--ic di giorno, --icn di notte) */
 .lu-ic { color: var(--ic, #1B7F78); background: color-mix(in srgb, var(--ic, #1B7F78) 14%, #fff); }
 html[data-luce="notte"] .lu-ic { color: var(--icn, #C9D6FF); background: color-mix(in srgb, var(--icn, #C9D6FF) 16%, transparent); }
@@ -652,3 +652,9 @@ html[data-luce="notte"] .lu-ic { color: var(--icn, #C9D6FF); background: color-m
 .c-cinque { --ic: #D98A0B; --icn: #FFC15A; }
 .c-sogni { --ic: #6F5FE0; --icn: #A99BFF; }
 .c-lettere { --ic: #D6417A; --icn: #FF8FB5; }
+/* Campioni di colore del giorno (Impostazioni → Colore del giorno) */
+.voce-sfondi { border-bottom: 0; padding-bottom: 4px; }
+.sfondi { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 6px 16px 16px; }
+.sfondo-c { aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 2px 8px rgba(30, 40, 90, .18); cursor: pointer; padding: 0; }
+.sfondo-c.on { outline: 3px solid var(--text); outline-offset: 2px; }
+@media (max-width: 380px) { .sfondi { grid-template-columns: repeat(4, 1fr); } }
