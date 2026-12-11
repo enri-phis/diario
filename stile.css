@@ -954,3 +954,8 @@ body.zona-calma .atmosfera i { opacity: 0; }
 .stat-piu { margin-top: 8px; }
 .stat-piu > summary { font-size: 13.5px; font-weight: 700; color: var(--muted); padding: 8px 2px; }
 .stat-piu .notato { margin-top: 8px; }
+/* pallini grandi nelle scale (energia, sonno) e nei riquadri */
+.scala button span .emo-p { width: 20px; height: 20px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 25%, transparent); }
+.tile-stat b .emo-p { width: 14px; height: 14px; }
+.tile-stat b svg.ic-u { width: 26px; height: 26px; vertical-align: -6px; }
+.a5-testa .emo-p { width: 12px; height: 12px; }

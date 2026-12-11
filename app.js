@@ -85,7 +85,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 30;
+const VERSIONE_APP = 31;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -1341,10 +1341,12 @@ const AFFERMAZIONI = ['Posso fare una cosa alla volta.', 'Oggi scelgo la calma.'
   'Sono capace di affrontare questa giornata.', 'Il mio valore non dipende da quanto produco.', 'Imparo anche dagli errori.',
   'Ho già superato giornate difficili.', 'Faccio del mio meglio, e basta così.', 'Mi concedo di rallentare.',
   'Sono in costruzione, e va bene.', 'Scelgo di vedere il bello.', 'Ho tutto ciò che serve per iniziare.'];
+/** Pallino colorato (al posto delle emoji) */
+const pallino = c => `<i class="emo-p" style="--c:${c}"></i>`;
 const ENERGIA = [
-  { v: 1, e: '😩', l: 'Scarica' }, { v: 2, e: '🥱', l: 'Bassa' }, { v: 3, e: '🙂', l: 'Media' }, { v: 4, e: '😃', l: 'Buona' }, { v: 5, e: '⚡', l: 'Piena' },
+  { v: 1, e: pallino('#94A0B8'), l: 'Scarica' }, { v: 2, e: pallino('#7FA7D6'), l: 'Bassa' }, { v: 3, e: pallino('#4FC3B0'), l: 'Media' }, { v: 4, e: pallino('#F2B544'), l: 'Buona' }, { v: 5, e: pallino('#FF8A3D'), l: 'Piena' },
 ];
-const SONNO = [{ v: 1, e: '😫', l: 'Male' }, { v: 2, e: '😐', l: 'Così così' }, { v: 3, e: '😊', l: 'Bene' }, { v: 4, e: '😴', l: 'Benissimo' }];
+const SONNO = [{ v: 1, e: pallino('#94A0B8'), l: 'Male' }, { v: 2, e: pallino('#7FA7D6'), l: 'Così così' }, { v: 3, e: pallino('#4FC3B0'), l: 'Bene' }, { v: 4, e: pallino('#8B7CF0'), l: 'Benissimo' }];
 const ABITUDINI_BASE = [
   { id: 'acqua', e: '💧', l: 'Acqua' }, { id: 'movimento', e: '🏃', l: 'Movimento' }, { id: 'lettura', e: '📖', l: 'Lettura' },
   { id: 'respiro', e: '🧘', l: 'Respiro' }, { id: 'notelefono', e: '📵', l: 'Niente telefono a letto' }, { id: 'cibo', e: '🥗', l: 'Mangiato bene' },
@@ -1683,7 +1685,7 @@ function cinqueSettimana(el, arg) {
     <div class="tile-stat"><small>Giorni compilati</small><b>${fatti}<span style="font-size:18px">/7</span></b></div>
     <div class="tile-stat"><small>Intenzioni realizzate</small><b>${intTot ? Math.round(intOk / intTot * 100) + '%' : '–'}</b><span>${intOk} su ${intTot}</span></div>
     <div class="tile-stat"><small>Energia al mattino</small><b>${energia ? ENERGIA[Math.round(energia) - 1].e + ' ' + num(energia) : '–'}</b></div>
-    <div class="tile-stat"><small>Umore la sera</small><b>${umore ? umoreDi(umore).e + ' ' + num(umore) : '–'}</b></div>
+    <div class="tile-stat"><small>Umore la sera</small><b>${umore ? iconaUmore(umoreDi(umore)) + ' ' + num(umore) : '–'}</b></div>
   </div>
   <h2 class="sec-title">📊 Giorno per giorno</h2>
   <div class="card settimana-barre">${giorni.map((d, i) => {
@@ -1974,7 +1976,7 @@ function disegnaStats() {
   box.innerHTML = `
   <div class="tiles">
     <div class="tile-stat"><small>Voci scritte</small><b>${voci.length}</b><span>${nGiorni} ${nGiorni === 1 ? 'giorno raccontato' : 'giorni raccontati'}</span></div>
-    <div class="tile-stat"><small>Umore medio</small><b>${um != null ? umoreDi(um).e + ' ' + num(um) : '–'}</b><span>su 5</span></div>
+    <div class="tile-stat"><small>Umore medio</small><b>${um != null ? iconaUmore(umoreDi(um)) + ' ' + num(um) : '–'}</b><span>su 5</span></div>
   </div>
   <h2 class="sec-title">💡 Cosa ho notato</h2>
   <div class="notato">${note.slice(0, 3).map(n => `<div class="nota" style="--nc:${n.c || '#FFC857'}"><span class="n-ico">${n.ico}</span><p>${n.t}</p></div>`).join('')}</div>
