@@ -70,6 +70,7 @@ const ICON = {
   sole: svg('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>'),
   luna: svg('<path d="M20.4 14.6A8.6 8.6 0 0 1 9.4 3.6a8.6 8.6 0 1 0 11 11z"/>'),
   sogni: svg('<path d="M19 14.8A7.6 7.6 0 0 1 9.2 5a7.6 7.6 0 1 0 9.8 9.8z"/><path d="M17.5 2.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>'),
+  mappa: svg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'),
   calendario: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1" fill="currentColor"/><circle cx="12" cy="14.5" r="1" fill="currentColor"/><circle cx="15.5" cy="14.5" r="1" fill="currentColor"/>'),
 };
 
@@ -85,7 +86,7 @@ const umoreDi = u => u ? UMORI[Math.max(1, Math.min(5, Math.round(u))) - 1] : nu
 /* ---------- temi: cambiano aspetto, disposizione e faccine; i dati restano gli stessi ---------- */
 /* 10/12/2026: resta un solo tema, Luce (richiesta dell'utente). Il codice degli altri temi in temi.js/temi.css non è più usato. */
 /** Numero di versione mostrato in fondo alle Impostazioni: aumentarlo insieme a CACHE in sw.js */
-const VERSIONE_APP = 32;
+const VERSIONE_APP = 33;
 const STILI = [
   { k: 'luce', l: 'Luce', d: 'Il cielo che cambia con l’ora', sw: ['#FFB38A', '#8DB6FF', '#2D3A8F'], icone: 'luc' },
 ];
@@ -93,7 +94,7 @@ const STILI = [
 function stileAttivo() { return 'luce'; }
 /** Fase del cielo di Luce: quella fissata in Impostazioni, oppure dall'ora */
 /** Due temi: "classico" (come prima: alba, giorno, tramonto, notte, simbolo al centro) e "menta" (nuovo: giorno e notte, sfondo menta e acqua, icone colorate). Default: menta. */
-const variante = () => { try { return imp.variante === 'classico' ? 'classico' : 'menta'; } catch { return 'menta'; } };
+const variante = () => { try { return imp.variante === 'classico' || imp.variante === 'nero' ? imp.variante : 'menta'; } catch { return 'menta'; } };
 /** Sfondi del giorno del tema Menta (scelta in Impostazioni → Colore del giorno). g = gradiente, b = colore della barra di stato del telefono */
 const SFONDI = [
   { k: 'menta', l: 'Menta e acqua', b: '#C4EEE8', g: 'radial-gradient(circle at 8% 4%, #62D2C0 0, transparent 54%), radial-gradient(circle at 100% 32%, #8FD6F2 0, transparent 52%), radial-gradient(circle at 18% 100%, #BDEFD8 0, transparent 56%), #DDF5F0' },
@@ -203,7 +204,7 @@ const PALETTE = [
   { k: 'salvia', l: 'Salvia', g: 'linear-gradient(135deg,#F0D98E,#A9D18C 40%,#57B08F 75%,#2D7F80)' },
 ];
 const scuroDiSistema = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-const temaEffettivo = () => (stileAttivo() === 'aurora' || notteLuce() ? 'dark' : imp.tema === 'auto' ? (scuroDiSistema() ? 'dark' : 'light') : imp.tema);
+const temaEffettivo = () => (stileAttivo() === 'aurora' || variante() === 'nero' || notteLuce() ? 'dark' : imp.tema === 'auto' ? (scuroDiSistema() ? 'dark' : 'light') : imp.tema);
 function applicaTema() {
   const r = document.documentElement;
   const st = stileAttivo();
@@ -217,7 +218,7 @@ function applicaTema() {
   // colore della barra in alto (ora, Wi-Fi, batteria): quello del cielo di Luce o dello sfondo del tema
   const CIELO_BARRA = { alba: '#FDC8B0', giorno: variante() === 'classico' ? '#A9D0FF' : sfondoAttivo().b, tramonto: '#FBA57F', notte: '#14205A' };
   const sfondo = (getComputedStyle(r).getPropertyValue('--bg') || '').trim();
-  const col = st === 'luce' ? CIELO_BARRA[faseOra()] : sfondo || (temaEffettivo() === 'dark' ? '#0B0A12' : '#FBF7F3');
+  const col = variante() === 'nero' ? '#000000' : st === 'luce' ? CIELO_BARRA[faseOra()] : sfondo || (temaEffettivo() === 'dark' ? '#0B0A12' : '#FBF7F3');
   $$('meta[name="theme-color"]').forEach(m => { m.setAttribute('content', col); m.removeAttribute('media'); });
   r.style.backgroundColor = ''; // NON colorare <html>: lo sfondo del body smetterebbe di passare alla tela e coprirebbe il cielo sfumato (.atmosfera)
   $$('.btn-tema').forEach(b => { b.outerHTML = btnTema(b.classList.contains('glass')); });
@@ -703,6 +704,8 @@ function filtraVoci() {
 function disegnaLista() {
   const box = $('#lista');
   if (!box) return;
+  if (diarioStato.vista === 'mappa' && typeof disegnaMappa === 'function') { box.onclick = null; disegnaMappa(box); return; }
+  box.onclick = null;
   if (!pagine().length && diarioStato.vista !== 'calendario') {
     box.innerHTML = `<div class="empty"><div class="big">📖</div><h3>Il tuo diario è ancora bianco</h3><p>Racconta com’è andata oggi: un momento bello, uno difficile, una foto. Le pagine compariranno qui, e nel calendario vedrai il mese riempirsi.</p><a class="btn primary" href="#nuova" style="margin-top:14px">Scrivi la prima pagina</a></div>`;
     return;
@@ -751,7 +754,7 @@ function viewDiario(el) {
   <div class="cerca ${diarioStato.cerca ? '' : 'hidden'}"><input type="search" id="q" placeholder="Cerca tra i tuoi ricordi…" value="${esc(diarioStato.q)}">
     <div class="chips small">${EMOZIONI.map(em => `<button class="chip ${diarioStato.emo === em.k ? 'on' : ''}" data-emo="${em.k}" style="--cc:${em.c}">${iconaEmo(em)} ${em.l}</button>`).join('')}</div></div>
   ${ricordi.length ? htmlStorie(ricordi) : ''}
-  <div class="seg"><button data-vista="feed" class="${diarioStato.vista === 'feed' ? 'on' : ''}" aria-label="Feed">${ICON.feed}</button><button data-vista="griglia" class="${diarioStato.vista === 'griglia' ? 'on' : ''}" aria-label="Griglia">${ICON.griglia}</button><button data-vista="calendario" class="${diarioStato.vista === 'calendario' ? 'on' : ''}" aria-label="Calendario">${ICON.calendario}</button></div>
+  <div class="seg"><button data-vista="feed" class="${diarioStato.vista === 'feed' ? 'on' : ''}" aria-label="Feed">${ICON.feed}</button><button data-vista="griglia" class="${diarioStato.vista === 'griglia' ? 'on' : ''}" aria-label="Griglia">${ICON.griglia}</button><button data-vista="calendario" class="${diarioStato.vista === 'calendario' ? 'on' : ''}" aria-label="Calendario">${ICON.calendario}</button><button data-vista="mappa" class="${diarioStato.vista === 'mappa' ? 'on' : ''}" aria-label="Mappa">${ICON.mappa}</button></div>
   <div id="lista"></div>
   <a href="#nuova" class="fab" aria-label="Nuova voce">${ICON.piu}</a>`;
   idrataFoto($('.storie', el) || el.firstElementChild);
@@ -2135,9 +2138,9 @@ function viewImpostazioni(el) {
   el.innerHTML = `
   <div class="barra"><button class="icon-btn" data-az="indietro" aria-label="Indietro">${ICON.indietro}</button><span class="barra-tit">Impostazioni</span><span style="width:42px"></span></div>
   <div class="gruppo"><h3>Aspetto</h3><div class="card">
-    <label class="voce-imp"><span class="vi-ico">🎨</span><span class="vi-txt"><b>Tema</b><small>Classico = come prima · Menta = nuovo</small></span>
-      <select id="imp-variante">${[['menta', 'Menta'], ['classico', 'Classico']].map(([k, l]) => `<option value="${k}" ${variante() === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    ${variante() === 'classico' ? '' : `<div class="voce-imp voce-sfondi"><span class="vi-ico">🖌️</span><span class="vi-txt"><b>Colore del giorno</b><small id="sfondo-nome">${esc(sfondoAttivo().l)} · si vede di giorno</small></span></div>
+    <label class="voce-imp"><span class="vi-ico">🎨</span><span class="vi-txt"><b>Tema</b><small>Menta = chiaro e colorato · Nero = sfondo nero · Classico = come prima</small></span>
+      <select id="imp-variante">${[['menta', 'Menta'], ['nero', 'Nero'], ['classico', 'Classico']].map(([k, l]) => `<option value="${k}" ${variante() === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${variante() !== 'menta' ? '' : `<div class="voce-imp voce-sfondi"><span class="vi-ico">🖌️</span><span class="vi-txt"><b>Colore del giorno</b><small id="sfondo-nome">${esc(sfondoAttivo().l)} · si vede di giorno</small></span></div>
     <div class="sfondi">${SFONDI.map(s => `<button type="button" class="sfondo-c ${sfondoAttivo().k === s.k ? 'on' : ''}" data-sfondo-scelta="${s.k}" aria-label="${esc(s.l)}" title="${esc(s.l)}" style="background:${s.g}"></button>`).join('')}</div>`}
     <label class="voce-imp"><span class="vi-ico">🌅</span><span class="vi-txt"><b>Cielo</b><small>Automatico cambia con l’ora; puoi anche fissarlo (o tocca l’ora nella Home)</small></span>
       <select id="imp-luce-fase">${(variante() === 'classico' ? [['auto', 'Automatico'], ['alba', 'Alba'], ['giorno', 'Giorno'], ['tramonto', 'Tramonto'], ['notte', 'Notte']] : [['auto', 'Automatico'], ['giorno', 'Giorno'], ['notte', 'Notte']]).map(([k, l]) => `<option value="${k}" ${(imp.luceFase || 'auto') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -2180,7 +2183,7 @@ function viewImpostazioni(el) {
   nome.addEventListener('input', debounce(() => { imp.nome = nome.value.trim(); syncSegnaImpostazioni(); }, 400));
   $('#imp-file', el).addEventListener('change', ev => { const f = ev.target.files[0]; if (f) importaBackup(f); ev.target.value = ''; });
   $('#imp-luce-fase', el).addEventListener('change', ev => { imp.luceFase = ev.target.value; salvaImp(); applicaTema(); });
-  $('#imp-variante', el).addEventListener('change', ev => { imp.variante = ev.target.value; if (variante() === 'menta' && (imp.luceFase === 'alba' || imp.luceFase === 'tramonto')) imp.luceFase = 'auto'; salvaImp(); applicaTema(); toast(variante() === 'classico' ? 'Tema classico' : 'Tema menta'); route(); });
+  $('#imp-variante', el).addEventListener('change', ev => { imp.variante = ev.target.value; if (variante() === 'menta' && (imp.luceFase === 'alba' || imp.luceFase === 'tramonto')) imp.luceFase = 'auto'; salvaImp(); applicaTema(); toast(variante() === 'classico' ? 'Tema classico' : variante() === 'nero' ? 'Tema nero' : 'Tema menta'); route(); });
   $$('[data-sfondo-scelta]', el).forEach(b => b.addEventListener('click', () => {
     imp.sfondo = b.dataset.sfondoScelta; salvaImp(); applicaTema();
     $$('[data-sfondo-scelta]', el).forEach(x => x.classList.toggle('on', x === b));

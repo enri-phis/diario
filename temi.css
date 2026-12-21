@@ -658,3 +658,41 @@ html[data-luce="notte"] .lu-ic { color: var(--icn, #C9D6FF); background: color-m
 .sfondo-c { aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 2px 8px rgba(30, 40, 90, .18); cursor: pointer; padding: 0; }
 .sfondo-c.on { outline: 3px solid var(--text); outline-offset: 2px; }
 @media (max-width: 380px) { .sfondi { grid-template-columns: repeat(4, 1fr); } }
+
+/* ===== Tema NERO (ispirato ai diari con fondo nero): nero puro, schede grigio scuro, accento viola ===== */
+html:root[data-variante="nero"][data-stile="vetro"], html:root[data-variante="nero"][data-stile="vetro"][data-luce], html:root[data-variante="nero"][data-stile="vetro"][data-theme="dark"] {
+  --t-sfondo: #000000; --bg: #000000;
+  --surface: #1C1C1E; --surface-solid: #1C1C1E; --surface-2: #2C2C2E; --surface-3: #3A3A3C;
+  --text: #F5F5F7; --muted: #98989F; --faint: #6E6E73; --line: rgba(255, 255, 255, .08); --hi: rgba(255, 255, 255, .06);
+  --vetro-bordo: rgba(255, 255, 255, .06); --accent: #A98BFF; --accent-2: #F29BC8;
+  --mattina: #1C1C1E; --sera: #1C1C1E; --calma: #000000;
+  --shadow: none; color-scheme: dark;
+}
+html[data-variante="nero"] .card, html[data-variante="nero"] .tabbar, html[data-variante="nero"] .ve-g { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); border-color: var(--vetro-bordo); box-shadow: none; }
+html[data-variante="nero"] .tabbar { background: rgba(28, 28, 30, .92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+html[data-variante="nero"] .lu-ic { color: var(--icn, #C9D6FF); background: color-mix(in srgb, var(--icn, #C9D6FF) 16%, transparent); }
+html[data-variante="nero"] .btn.primary { background: var(--accent); color: #12081F; box-shadow: none; }
+html[data-variante="nero"] .lu-ora, html[data-variante="nero"] .icon-btn { background: var(--surface); border-color: transparent; }
+html[data-variante="nero"] .ve-data, html[data-variante="nero"] .lu-sotto { color: var(--muted); }
+html[data-variante="nero"] .tile-txt { background: var(--surface); }
+html[data-variante="nero"] .tile-txt p { color: var(--text); }
+html[data-variante="nero"] .post, html[data-variante="nero"] .view-cinque .cc-corpo > * { background: var(--surface); border-color: transparent; }
+html[data-variante="nero"] .atmosfera { background: #000; }
+
+/* ===== Mappa del Diario ===== */
+.mappa-box { display: grid; gap: 12px; }
+.mappa { height: 58vh; min-height: 320px; border-radius: 22px; overflow: hidden; background: var(--surface-2); z-index: 0; }
+.mappa-carica { height: 100%; display: grid; place-items: center; color: var(--muted); font-weight: 600; }
+.mappa-nota { margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+.mappa-ignoti { display: grid; gap: 6px; padding: 14px 16px; }
+.mappa-ignoti small { color: var(--muted); }
+.mappa-ignoti .chip.on { outline: 2px solid var(--accent); }
+.mappa-elenco { display: grid; gap: 6px; }
+.mappa-riga { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--vetro-bordo, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.mappa-riga span { font-weight: 700; }
+.mappa-riga small { color: var(--muted); }
+.pin-diario span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent, #6C5CE7); color: #fff; font: 800 13px var(--sans, sans-serif); border: 3px solid #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
+.pin-lista { display: grid; gap: 4px; margin-top: 6px; max-height: 200px; overflow: auto; }
+.pin-lista a { color: #2E5BFF; text-decoration: none; font-size: 13px; }
+.pin-lista small { color: #777; }
+html[data-theme="dark"] .mappa .leaflet-tile-pane { filter: brightness(.65) invert(1) contrast(.9) hue-rotate(200deg) saturate(.35) brightness(.8); }

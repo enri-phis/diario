@@ -188,6 +188,7 @@ async function applicaImpostazioni(r) {
   if ((r._t || 0) <= (imp._ti || 0)) return 0;
   if (typeof r.nome === 'string') imp.nome = r.nome;
   if (Array.isArray(r.abitudini) && r.abitudini.length) imp.abitudini = r.abitudini;
+  if (r.luoghi && typeof r.luoghi === 'object') imp.luoghi = Object.assign({}, imp.luoghi || {}, r.luoghi);
   imp._ti = r._t;
   salvaImp();
   return 1;
@@ -258,7 +259,7 @@ async function inviaModifiche(head, avanza, fotoCaricate) {
   let nf = 0;
   for (const c of coda) {
     if (c.path === 'impostazioni.json') {
-      voci.push({ path: c.path, mode: '100644', type: 'blob', content: await codificaTesto(JSON.stringify({ nome: imp.nome || '', abitudini: imp.abitudini || null, _t: imp._ti || 0 })) });
+      voci.push({ path: c.path, mode: '100644', type: 'blob', content: await codificaTesto(JSON.stringify({ nome: imp.nome || '', abitudini: imp.abitudini || null, luoghi: imp.luoghi || null, _t: imp._ti || 0 })) });
     } else if (c.path.startsWith('foto/')) {
       const p = await DB.get('photos', c.path.slice(5));
       if (p) {
